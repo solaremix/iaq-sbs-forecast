@@ -53,19 +53,12 @@ def git_commit() -> str:
     return f"{sha}-dirty" if dirty else sha
 
 
-#: Opciones fijas de la propiedad «Entrenó» en la base Corridas. No se crean otras.
-TRAINERS = frozenset({"Rodrigo", "Franco"})
-
-
 def trained_by() -> str:
-    """Quién entrenó, tomado de `IAQ_TRAINED_BY` y validado contra las opciones de Notion."""
-    raw = os.environ.get("IAQ_TRAINED_BY", "").strip()
-    if raw not in TRAINERS:
-        raise RuntimeError(
-            "exporta IAQ_TRAINED_BY=Rodrigo o IAQ_TRAINED_BY=Franco antes de entrenar "
-            f"(valor actual: {raw!r})"
-        )
-    return raw
+    """Quién entrenó: `IAQ_TRAINED_BY` (en el entorno o en `.env`). No puede estar vacío."""
+    name = os.environ.get("IAQ_TRAINED_BY", "").strip()
+    if not name:
+        raise RuntimeError("define IAQ_TRAINED_BY en tu .env (o expórtala) antes de entrenar")
+    return name
 
 
 def now_iso() -> str:

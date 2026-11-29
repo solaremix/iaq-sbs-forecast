@@ -33,13 +33,13 @@ def _frame(model="persistence", horizon=1, seed=0, n=6):
 
 def test_roundtrip_with_metadata(tmp_path):
     df = _frame()
-    path = write_predictions(df, tmp_path, {"trained_by": "Rodrigo", "commit": "abc"})
+    path = write_predictions(df, tmp_path, {"trained_by": "tester", "commit": "abc"})
     assert path == prediction_path(tmp_path, "persistence", 1, 0)
     assert path.name == "h1_s0.parquet"
     back = read_predictions(path)
     assert tuple(back.columns) == COLUMNS
     assert len(back) == len(df)
-    assert read_metadata(path)["trained_by"] == "Rodrigo"
+    assert read_metadata(path)["trained_by"] == "tester"
 
 
 def test_read_all(tmp_path):

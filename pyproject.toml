@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Pronóstico de contaminantes de aire interior y riesgo de Síndrome del Edificio Enfermo con mezcla de expertos"
 readme = "README.md"
 authors = [
-    { name = "solaremix", email = "" }
+    { name = "solaremix" }
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [

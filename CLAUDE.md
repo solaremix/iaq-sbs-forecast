@@ -4,10 +4,9 @@ Reglas para trabajar en este repo. Léelas antes de tocar datos, modelos o métr
 
 ## Proyecto
 
-Tesis (Ingeniería de Sistemas, Universidad de Lima), de Rodrigo Linares y Franco Sotelo Gómez.
 Pronóstico de CO2, TVOC, PM2.5 y PM10 y del riesgo de Síndrome del Edificio Enfermo con tres
-expertos (SigKAN, GNN relacional, Chronos-2) y una compuerta contextual. Rodrigo escribe el
-código; Franco clona y entrena la GNN con comandos (ver README, «Para Franco»).
+expertos (SigKAN, GNN relacional, Chronos-2) y una compuerta contextual. Cada colaborador
+corre sus modelos en su máquina; un modelo completo se corre con `scripts/run_model.sh`.
 
 ## Reglas anti-fuga (no negociables)
 
@@ -21,12 +20,11 @@ código; Franco clona y entrena la GNN con comandos (ver README, «Para Franco»
    pero ninguna decisión (early stopping, selección, tuning, pesos de fusión) puede usarlas.
 6. Semillas fijas (`iaq.utils.set_seed`) y ejecución determinista.
 
-Si algo de esto choca con los datos o con una librería, detente y pregunta a Rodrigo.
+Si algo de esto choca con los datos o con una librería, detente y pregunta antes de seguir.
 
 ## Protocolo de datos (`src/iaq/data.py`, `configs/data.yaml`)
 
-- Dataset: `data/raw/dataset.csv`, SHA-256
-  `38e1c5b29278f368a856e34ff6a91e330e807694259dd9550f363f4a316a8f31`, 74 826 × 13, sin nulos.
+- Dataset: `data/raw/dataset.csv` (hash en `configs/data.yaml`), 74 826 × 13, sin nulos.
   No se versiona (`data/` en `.gitignore`).
 - Entradas (10, `iaq.columns.INPUTS`): CO2, TVOC, PM2.5, PM10, Temperature, Humidity, People
   density, Normal ventilation, Natural ventilation, Door open. `People` se descarta.
@@ -97,7 +95,12 @@ usar `ForecastModel._to_long` o `results.to_frame`.
 - Textos de usuario y docstrings en español; identificadores en inglés.
 - Dependencias: `jax` está en `models` porque `keras_sig` (dependencia de `sigkan`) lo importa
   sin declararlo. LightGBM en macOS requiere `brew install libomp`.
-- No tocar el repo git del home del usuario (`~`); este proyecto tiene su propio `.git`.
+- Trabaja solo dentro de este repositorio.
+- El repo es apto para ser público: nada de nombres de personas, correos, rutas locales,
+  tokens ni IDs de servicios externos en código, configs, tests ni docs. Lo personal va en
+  `.env` (`IAQ_TRAINED_BY`, `IAQ_ALLOWED_MODELS`, `NOTION_*`); el esquema de Notion, en
+  `configs/notion.yaml`. Archivos, ramas y scripts con nombres técnicos, nunca de personas.
+- Comentarios solo cuando explican un porqué que el código no dice.
 
 ## Módulos pendientes
 
@@ -105,7 +108,7 @@ usar `ForecastModel._to_long` o `results.to_frame`.
 |---|---|---|
 | `models/lightgbm.py` | implementado | rezagos + estadísticos; uno por objetivo; modo delta/level |
 | `models/sigkan.py` | implementado | `SigKAN(unit, sig_level=2)` + Flatten + Dense(4), backend torch |
-| `models/gnn.py` | implementado | GAT, grafo aprendido; la corre Franco en su M4 (`scripts/franco_gnn.sh`) |
+| `models/gnn.py` | implementado | GAT, grafo aprendido; se corre con `scripts/run_model.sh gnn` |
 | `models/chronos.py` | implementado | `Chronos2Pipeline` zero-shot, mediana en t + h, semilla 0 |
 | `fusion.py` + `iaq fuse` | stub | Fase 2. Compuerta = mini-KAN propia (no pykan), ajustada en val |
 

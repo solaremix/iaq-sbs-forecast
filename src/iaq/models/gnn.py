@@ -11,8 +11,6 @@ Espacio de tuning (el grafo se queda en ``learned``): ``target_mode`` {delta, le
 ``learning_rate`` {0.001, 0.0003}.
 
 La adyacencia aprendida (o la de correlación) queda en ``extra_metadata`` del Parquet.
-Franco reentrena la semilla 0 en su Mac con ``uv run iaq train --model gnn --all``
-y ``IAQ_TRAINED_BY=Franco`` en su ``.env``.
 """
 
 from __future__ import annotations

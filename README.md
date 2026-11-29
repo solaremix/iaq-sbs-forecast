@@ -1,133 +1,146 @@
 # iaq-sbs-forecast
 
-Pronóstico de contaminantes de aire interior (CO2, TVOC, PM2.5, PM10) y del riesgo de
+Pronóstico de contaminantes de aire interior (CO2, TVOC, PM2.5 y PM10) y del riesgo de
 **Síndrome del Edificio Enfermo (SBS)** con una mezcla de expertos: **SigKAN**, una **GNN
 relacional** y **Chronos-2**, combinados por una **compuerta contextual** que aprende cuánto
-pesa cada experto según la ocupación, la ventilación y la puerta.
+pesa cada experto según la ocupación, la ventilación y la puerta. **Persistencia** y
+**LightGBM** sirven de referencia.
 
-Tesis de titulación — Ingeniería de Sistemas, Universidad de Lima.
-Autores: Rodrigo Linares y Franco Sotelo Gómez.
-
-> **Estado: Fase 1 en curso.** LightGBM, SigKAN, la GNN y Chronos-2 ya entrenan
-> (`iaq train`, `iaq tune`). La fusión sigue en stub. Falta correr las semillas y congelar
-> los hiperparámetros con validación.
+Todo el flujo (preparar datos, tunear, entrenar, evaluar) se maneja con la CLI `iaq`, con un
+protocolo de evaluación temporal sin fuga de información.
 
 ## Requisitos
 
-- [uv](https://docs.astral.sh/uv/) (instala Python 3.12 solo si hace falta).
-- `git`.
+- [uv](https://docs.astral.sh/uv/). Instala la versión de Python de `.python-version` si hace
+  falta.
+- `git` y, para abrir PRs desde los scripts, [`gh`](https://cli.github.com/).
 - macOS, solo para LightGBM: `brew install libomp`.
 
 ## Instalación
 
 ```bash
-git clone https://github.com/solaremix/iaq-sbs-forecast.git
+git clone <URL del repositorio>
 cd iaq-sbs-forecast
-uv sync --all-groups          # base + dev + models (torch, PyG, keras, sigkan, chronos…)
-uv run pre-commit install     # hooks de ruff y de archivos grandes
+uv sync --all-groups          # base + dev + models (torch, PyG, Keras, sigkan, chronos…)
+uv run pre-commit install
+cp .env.example .env          # y completa IAQ_TRAINED_BY
 ```
 
 `uv sync --group dev` instala todo menos los modelos; es lo que usa el CI.
 
+### Variables de entorno (`.env`)
+
+| Variable | Uso |
+|---|---|
+| `IAQ_TRAINED_BY` | Quién entrena. Queda en los metadatos de cada corrida. Obligatoria para `train` y `tune`. |
+| `IAQ_ALLOWED_MODELS` | Opcional. Modelos permitidos en esta máquina, separados por comas. |
+| `NOTION_TOKEN`, `NOTION_RUNS_DATABASE_ID` | Opcionales. Solo para `iaq evaluate --notion`. |
+
+`.env` no se versiona. Las variables ya exportadas en la terminal tienen prioridad.
+
 ## Dataset
 
-El dataset **no se versiona**. Copia `dataset.csv` en:
+El dataset no se versiona. Copia el CSV en `data/raw/dataset.csv`. `iaq prepare` verifica su
+SHA-256 contra `sha256` en `configs/data.yaml` y se detiene si no coincide.
 
-```
-data/raw/dataset.csv
-```
-
-Su SHA-256 debe ser `38e1c5b29278f368a856e34ff6a91e330e807694259dd9550f363f4a316a8f31`
-(`shasum -a 256 data/raw/dataset.csv`). `iaq prepare` se detiene si no coincide.
-
-## Comandos
+## Uso
 
 ```bash
-uv run iaq prepare                                    # tramos, split, ventanas, escalador → data/processed/
-uv run iaq train --model persistence --horizon 30 --seed 0
-uv run iaq train --model persistence --all            # todos los horizontes y semillas del modelo
-uv run iaq evaluate                                   # tablas → results/tables/, figuras → results/figures/
-uv run iaq evaluate --notion                          # además publica cada corrida en Notion (requiere .env)
-uv run iaq tune --model lightgbm --horizon 1       # Optuna, solo validación
-uv run iaq fuse                                       # pendiente (stub)
+uv run iaq prepare                                 # tramos, split, ventanas y escalador → data/processed/
+uv run iaq tune --model sigkan --all --freeze      # Optuna sobre validación; congela el YAML
+uv run iaq train --model sigkan --all              # todas las semillas y horizontes
+uv run iaq train --model lightgbm --horizon 10 --seed 0
+uv run iaq evaluate                                # tablas → results/tables/, figuras → results/figures/
+uv run iaq evaluate --notion                       # además publica en Notion (requiere .env)
 ```
 
-Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn`, `chronos`. La fusión sigue en stub.
-Cada uno tiene su `configs/{modelo}.yaml`; el protocolo de datos está en `configs/data.yaml`.
+Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn` y `chronos`. Cada uno tiene su
+`configs/<modelo>.yaml`; el protocolo de datos está en `configs/data.yaml`. La fusión
+(`iaq fuse`) todavía no está implementada.
 
-### Notion
+### Correr un modelo completo en otra máquina
 
-Copia `.env.example` a `.env` y completa `NOTION_TOKEN` (integración de Notion con acceso a la
-base de corridas). Sin `.env`, `--notion` se salta con un aviso. Cada corrida (modelo ×
-contaminante × horizonte × semilla, métricas de test) se crea o actualiza por su título en la
-columna «Corrida».
+`scripts/run_model.sh` deja un modelo listo de punta a punta: verifica el entorno, prepara
+los datos, tunea (si el modelo tiene espacio de búsqueda), entrena todas las semillas, corre
+los tests, valida los Parquets y abre un PR desde la rama `results/<modelo>`.
 
-## Protocolo de datos (resumen)
+```bash
+bash scripts/run_model.sh gnn
+```
 
-- 74 826 filas en orden temporal. **Nunca** se ordena, baraja ni deduplica (las 3 144 filas
-  repetidas son lecturas estables del sensor).
-- **Entradas (10):** CO2, TVOC, PM2.5, PM10, Temperature, Humidity, People density, Normal
-  ventilation, Natural ventilation, Door open. **Objetivos (4):** CO2, TVOC, PM2.5 y PM10 en
+Es reanudable: si se corta, se vuelve a correr el mismo comando y sigue donde quedó.
+
+### Notion (opcional)
+
+`iaq evaluate --notion` crea o actualiza una página por corrida (modelo × contaminante ×
+horizonte × semilla) en una base de Notion. Los nombres de las propiedades y las etiquetas
+de los modelos están en `configs/notion.yaml`. La integración de Notion debe tener acceso a
+la base. Antes de escribir se validan todas las filas: si un valor no existe entre las
+opciones de un select (por ejemplo, el nombre en `IAQ_TRAINED_BY`), no se publica nada.
+
+## Protocolo de datos
+
+Los parámetros están en `configs/data.yaml` y el reporte de cada preparación queda en
+`data/processed/report.json`.
+
+- El orden de las filas del CSV es el orden temporal: nunca se ordena, baraja ni deduplica.
+- **Entradas:** CO2, TVOC, PM2.5, PM10, Temperature, Humidity, People density, Normal
+  ventilation, Natural ventilation y Door open. **Objetivos:** CO2, TVOC, PM2.5 y PM10 en
   t + h. `People` se descarta; `Level` y `Risk` nunca son entradas ni objetivos.
-- **Tramos:** filas consecutivas con el mismo (People, People density, Normal ventilation,
-  Natural ventilation, Door open). Son 85.
-- **Ventanas:** entrada = filas [t − L + 1, t] (L = 30), objetivo = fila t + h, h ∈ {1, 10, 30}.
-- **Split** cronológico dentro de cada tramo: 70/15/15 por filas, con `gap` = 30 filas
-  descartadas al inicio de val y de test. Ninguna ventana cruza un tramo ni un bloque. Los
-  tramos que no pueden dar al menos una ventana en val y en test con h = 30 van completos a
-  train (25 tramos divididos, 88,8 % de las filas).
+- **Tramos:** filas consecutivas con el mismo contexto (People, People density, Normal
+  ventilation, Natural ventilation y Door open).
+- **Ventanas:** entrada = filas [t − L + 1, t], objetivo = fila t + h.
+- **Split** cronológico dentro de cada tramo (train / val / test por filas), con un hueco
+  (`gap`) al inicio de val y de test. Ninguna ventana cruza un tramo ni un bloque. Los tramos
+  que no admiten al menos una ventana en val y en test para el horizonte máximo van
+  completos a train.
 - El escalador se ajusta solo con train. El split de test solo se lee en `evaluate`.
 - **Riesgo:** se calcula a partir de las 4 concentraciones (reales o pronosticadas) con
-  `src/iaq/risk.py` y reproduce el 100 % de la columna `Level`.
+  `src/iaq/risk.py`, como el máximo de las categorías de cada contaminante.
 
-El reporte completo queda en `data/processed/report.json`.
+## Resultados
 
-## Formato de resultados
-
-Cada modelo escribe `results/predictions/{model}/h{h}_s{seed}.parquet` en formato largo,
+Cada modelo escribe `results/predictions/<modelo>/h<h>_s<semilla>.parquet` en formato largo,
 validado con pandera al escribir y al leer:
 
-| columna | descripción |
+| Columna | Descripción |
 |---|---|
 | `sample_id` | índice de la fila t en el CSV original |
 | `segment_id` | tramo de la fila t |
-| `split` | `val` o `test` (`train` admitido) |
-| `target` | `CO2`, `TVOC`, `PM2.5`, `PM10` |
+| `split` | `train`, `val` o `test` |
+| `target` | `CO2`, `TVOC`, `PM2.5` o `PM10` |
 | `horizon` | h |
 | `seed` | semilla |
 | `model` | nombre del modelo |
 | `y_true` | valor real en t + h (escala original) |
 | `y_pred` | pronóstico de t + h (escala original) |
 
-Los metadatos de la corrida (quién entrenó, commit, fecha, parámetros) van dentro del Parquet.
-`iaq evaluate` escribe:
-
-- `results/tables/metrics_concentration.csv`: MAE, RMSE, R², skill frente a persistencia y
-  MAE de CO2 con `y_true > 400` (el 39 % de las lecturas está en el piso de 400 ppm).
-- `results/tables/metrics_risk.csv`: accuracy, macro-F1, precision y recall de «alto»
-  (niveles 3–4) y matriz de confusión.
-- `results/tables/dm_tests.csv`: Diebold-Mariano entre pares de modelos (test, errores
-  absolutos, HAC + corrección de Harvey, Leybourne y Newbold).
-- `results/figures/`: MAE y R² por horizonte y matrices de confusión de riesgo.
-
-`results/` **sí** se versiona.
+Los metadatos de cada corrida (quién entrenó, commit, fecha, dispositivo, tiempos,
+parámetros) van dentro del Parquet. `iaq evaluate` escribe en `results/tables/` métricas de
+concentración (MAE, RMSE, R², skill frente a persistencia y MAE de CO2 sobre el piso del
+sensor), métricas de riesgo (macro-F1, precision y recall de riesgo alto, matriz de
+confusión), pruebas de Diebold-Mariano y costo de cómputo, y en `results/figures/` las
+figuras base. El tuning deja sus trials en `results/tuning/`.
 
 ## Estructura
 
 ```
-configs/             data.yaml + un YAML por modelo (validados con pydantic)
+configs/            data.yaml, notion.yaml y un YAML por modelo (validados con pydantic)
+scripts/            run_model.sh
 src/iaq/
-  columns.py         roles fijos de las columnas
-  config.py          configuración
-  data.py            tramos, split, ventanas, escalador (sin fuga)
-  risk.py            regla de riesgo SBS
-  results.py         formato de predicciones (pandera)
-  metrics.py         métricas y Diebold-Mariano
-  models/            base, persistence, lightgbm, sigkan, gnn, chronos
-  fusion.py          stubs de fusión
+  columns.py        roles de las columnas
+  config.py         configuración
+  data.py           tramos, split, ventanas y escalador
+  risk.py           regla de riesgo
+  results.py        formato de predicciones
+  metrics.py        métricas y Diebold-Mariano
+  training.py       protocolo común de entrenamiento
+  tune.py           tuning con Optuna
+  models/           persistence, lightgbm, sigkan, gnn y chronos
+  fusion.py         fusión de expertos (pendiente)
   train.py, evaluate.py, figures.py, notion.py, cli.py
-tests/               unitarios (sintéticos) + integración con el dataset (@pytest.mark.data)
-results/             predicciones, tablas y figuras versionadas
+tests/              unitarios con datos sintéticos e integración con el dataset (@pytest.mark.data)
+results/            predicciones, tuning, tablas y figuras
 ```
 
 ## Desarrollo
@@ -135,32 +148,8 @@ results/             predicciones, tablas y figuras versionadas
 ```bash
 uv run ruff check
 uv run ruff format --check
-uv run pytest                 # todo (los tests de datos se saltan si falta el dataset)
+uv run pytest                 # los tests con el dataset se saltan si no está
 uv run pytest -m "not data"   # lo que corre el CI
 ```
 
 Commits con [Conventional Commits](https://www.conventionalcommits.org/es/).
-
-## Para Franco
-
-La GNN, el tuning y las semillas, corren en tu M4. En la máquina de Rodrigo ese
-modelo se niega a arrancar. Cuenta unas 2–3 h. Si se corta, vuelve a correr el mismo
-comando: sigue donde quedó.
-
-Una sola vez:
-
-1. Acepta la invitación del repo.
-2. Instala [uv](https://docs.astral.sh/uv/) y `gh` (`brew install gh`), y entra con `gh auth login`.
-3. Clona: `git clone https://github.com/solaremix/iaq-sbs-forecast.git`.
-4. Baja `dataset.csv` de la carpeta Titulación en Drive y déjalo en `data/raw/dataset.csv`.
-5. Crea `.env` con la línea `IAQ_TRAINED_BY=Franco`. No hace falta `NOTION_TOKEN`.
-
-Después solo:
-
-```bash
-bash scripts/franco_gnn.sh
-```
-
-El script comprueba el entorno, tunea h = 10, entrena las cinco semillas en los tres
-horizontes, corre los tests y abre el PR `gnn-franco`. Si algo falla, mándale la
-salida a Rodrigo.

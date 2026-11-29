@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 from iaq.config import DEFAULT_DATA_CONFIG, load_data_config, load_model_config
 
-# No pisa variables ya exportadas. Franco y Rodrigo ponen IAQ_TRAINED_BY en su .env.
+# Las variables ya exportadas tienen prioridad sobre las de .env.
 load_dotenv(override=False)
 
 app = typer.Typer(
@@ -32,15 +32,14 @@ def _fail(msg: str) -> None:
     raise typer.Exit(1)
 
 
-def _gnn_is_francos(model: str) -> None:
-    """La GNN no se corre en la máquina de Rodrigo."""
-    if model != "gnn":
-        return
-    who = os.environ.get("IAQ_TRAINED_BY", "").strip()
-    if who != "Franco":
+def _check_allowed(model: str) -> None:
+    """Respeta `IAQ_ALLOWED_MODELS` (lista separada por comas) si está definida."""
+    raw = os.environ.get("IAQ_ALLOWED_MODELS", "").strip()
+    allowed = {name.strip() for name in raw.split(",") if name.strip()}
+    if allowed and model not in allowed:
         _fail(
-            "la GNN la tunea y entrena Franco en su M4 (IAQ_TRAINED_BY=Franco). "
-            "En esta máquina no se corre."
+            f"{model} no está en IAQ_ALLOWED_MODELS ({', '.join(sorted(allowed))}); "
+            "en esta máquina no se corre."
         )
 
 
@@ -85,7 +84,7 @@ def train(
     configs_dir = config.resolve().parent
     if model not in MODELS:
         _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
-    _gnn_is_francos(model)
+    _check_allowed(model)
     model_cfg = load_model_config(model, configs_dir)
     if not model_cfg.implemented:
         _fail(f"{model} todavía no está implementado (stub). Ver src/iaq/models/{model}.py")
@@ -149,7 +148,7 @@ def tune(
     configs_dir = config.resolve().parent
     if model not in MODELS:
         _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
-    _gnn_is_francos(model)
+    _check_allowed(model)
     model_cfg = load_model_config(model, configs_dir)
     if not model_cfg.implemented:
         _fail(f"{model} todavía no está implementado (stub).")
@@ -204,6 +203,7 @@ def evaluate(
     typer.echo(shown.to_string(index=False))
 
     if notion:
+        from iaq.config import load_notion_config
         from iaq.notion import build_rows, credentials, publish
 
         creds = credentials(cfg.root / ".env")
@@ -214,13 +214,18 @@ def evaluate(
                 fg=typer.colors.YELLOW,
             )
             return
-        n = publish(build_rows(ev.concentration, ev.risk, ev.metadata), *creds)
+        notion_cfg = load_notion_config(config.resolve().parent / "notion.yaml")
+        try:
+            rows = build_rows(ev.concentration, ev.risk, ev.metadata, notion_cfg)
+            n = publish(rows, *creds)
+        except (ValueError, RuntimeError) as exc:
+            _fail(f"no se publicó nada en Notion: {exc}")
         typer.secho(f"Notion: {n} corridas publicadas.", fg=typer.colors.GREEN)
 
 
 @app.command()
 def fuse() -> None:
-    """Fusión de expertos (pendiente: ver src/iaq/fusion.py)."""
+    """Fusión de expertos (no implementada todavía)."""
     _fail("la fusión todavía no está implementada (stub). Ver src/iaq/fusion.py")
 
 

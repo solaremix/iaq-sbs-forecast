@@ -3,7 +3,7 @@
 Los expertos son SigKAN, GNN y Chronos-2. Toda fusión se ajusta SOLO con las predicciones
 de validación de los expertos (``results/predictions/{experto}/…``, ``split == "val"``) y
 escribe sus predicciones de val y test en el formato fijo de `iaq.results` con
-``model = "fusion_<método>"``. Diseño previsto (Fase 2):
+``model = "fusion_<método>"``. Diseño previsto:
 
 * `WeightedAverageFusion`: pesos no negativos que suman 1 por objetivo y horizonte,
   ajustados minimizando el MAE de validación.

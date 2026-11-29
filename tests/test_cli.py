@@ -10,7 +10,15 @@ import yaml
 from typer.testing import CliRunner
 
 from iaq.cli import app
-from iaq.notion import _reject_unknown_option, build_rows, format_property, publish
+from iaq.config import load_notion_config
+from iaq.notion import (
+    _reject_unknown_option,
+    build_rows,
+    format_property,
+    model_label,
+    publish,
+    run_title,
+)
 from iaq.results import read_all_predictions, read_metadata
 from iaq.utils import sha256_file, trained_by
 from tests.conftest import ROOT, make_raw
@@ -40,7 +48,7 @@ def _run(*args):
 
 
 def test_end_to_end(project, monkeypatch):
-    monkeypatch.setenv("IAQ_TRAINED_BY", "Rodrigo")
+    monkeypatch.setenv("IAQ_TRAINED_BY", "tester")
     root, cfg = project
     r = _run("prepare", "--config", cfg)
     assert r.exit_code == 0, r.output
@@ -54,7 +62,7 @@ def test_end_to_end(project, monkeypatch):
     assert set(preds["horizon"]) == {1, 5} and set(preds["seed"]) == {0}
     assert set(preds["split"]) == {"val", "test"}
     meta = read_metadata(root / "results" / "predictions" / "persistence" / "h1_s0.parquet")
-    assert meta["trained_by"] == "Rodrigo"
+    assert meta["trained_by"] == "tester"
     assert {"commit", "created_at"} <= set(meta)
 
     r = _run("evaluate", "--config", cfg, "--notion")
@@ -76,7 +84,7 @@ def test_end_to_end(project, monkeypatch):
 
 
 def test_skip_existing_does_not_rewrite_a_valid_parquet(project, monkeypatch):
-    monkeypatch.setenv("IAQ_TRAINED_BY", "Rodrigo")
+    monkeypatch.setenv("IAQ_TRAINED_BY", "tester")
     root, cfg = project
     assert _run("prepare", "--config", cfg).exit_code == 0
     assert _run("train", "--model", "persistence", "--horizon", "1", "--config", cfg).exit_code == 0
@@ -96,11 +104,15 @@ def test_skip_existing_does_not_rewrite_a_valid_parquet(project, monkeypatch):
     assert path.stat().st_mtime_ns == stamp
 
 
-def test_gnn_stays_on_francos_machine(project, monkeypatch):
-    monkeypatch.setenv("IAQ_TRAINED_BY", "Rodrigo")
+def test_allowed_models_blocks_other_models(project, monkeypatch):
+    monkeypatch.setenv("IAQ_TRAINED_BY", "tester")
+    monkeypatch.setenv("IAQ_ALLOWED_MODELS", "persistence, lightgbm")
     _, cfg = project
     result = _run("tune", "--model", "gnn", "--horizon", "1", "--config", cfg)
-    assert result.exit_code == 1 and "M4" in result.output
+    assert result.exit_code == 1 and "IAQ_ALLOWED_MODELS" in result.output
+    assert _run("prepare", "--config", cfg).exit_code == 0
+    ok = _run("train", "--model", "persistence", "--horizon", "1", "--config", cfg)
+    assert ok.exit_code == 0, ok.output
 
 
 def test_train_errors(project, monkeypatch):
@@ -109,7 +121,7 @@ def test_train_errors(project, monkeypatch):
     r = _run("train", "--model", "persistence", "--horizon", "1", "--config", cfg)
     assert r.exit_code == 1 and "prepare" in r.output
     _run("prepare", "--config", cfg)
-    r = _run("train", "--model", "gnn", "--all", "--config", cfg)
+    r = _run("train", "--model", "persistence", "--all", "--config", cfg)
     assert r.exit_code == 1 and "IAQ_TRAINED_BY" in r.output
     r = _run("train", "--model", "persistence", "--horizon", "7", "--config", cfg)
     assert r.exit_code == 1 and "horizonte" in r.output
@@ -134,9 +146,6 @@ def test_fuse_is_stub():
     assert r.exit_code == 1 and "stub" in r.output
 
 
-# --------------------------------------------------------------------------- Notion
-
-
 def test_format_property():
     assert format_property("title", "x") == {"title": [{"text": {"content": "x"}}]}
     assert format_property("number", float("nan")) == {"number": None}
@@ -148,25 +157,19 @@ def test_format_property():
 
 
 class _FakeNotion:
-    def __init__(self, existing_titles=()):
+    def __init__(self, existing_titles=(), trainers=("tester",)):
         self.created, self.updated = [], []
         self.existing = set(existing_titles)
-        schema = {
-            "Corrida": "title",
-            "Modelo": "select",
-            "Contaminante": "select",
-            "Horizonte": "number",
-            "Semilla": "number",
-            "MAE": "number",
-            "RMSE": "number",
-            "R2": "number",
-            "Skill": "number",
-            "Macro-F1 riesgo": "number",
-            "Recall Alto/Muy alto": "number",
-            "Entrenó": "rich_text",
-            "Commit": "rich_text",
-            "Fecha": "date",
-        }
+        cfg = load_notion_config(ROOT / "configs" / "notion.yaml")
+        p = cfg.properties
+        number = ("horizon", "seed", "mae", "rmse", "r2", "skill", "macro_f1", "high_recall")
+        props = {cfg.title: {"type": "title"}}
+        props |= {p[k]: {"type": "number"} for k in number}
+        props[p["target"]] = {"type": "select"}
+        props[p["commit"]] = {"type": "rich_text"}
+        props[p["created_at"]] = {"type": "date"}
+        props[p["model"]] = _select([*cfg.model_labels.values(), cfg.fusion_label])
+        props[p["trained_by"]] = _select(trainers)
         outer = self
 
         class _DB:
@@ -175,7 +178,7 @@ class _FakeNotion:
 
         class _DS:
             def retrieve(self, ds_id):
-                return {"properties": {k: {"type": v} for k, v in schema.items()}}
+                return {"properties": props}
 
             def query(self, ds_id, filter):
                 title = filter["title"]["equals"]
@@ -191,12 +194,16 @@ class _FakeNotion:
         self.databases, self.data_sources, self.pages = _DB(), _DS(), _Pages()
 
 
-def test_notion_publish_creates_and_updates():
+def _select(names):
+    return {"type": "select", "select": {"options": [{"name": n} for n in names]}}
+
+
+def _frames(model="persistence", targets=("CO2",), split="test"):
     conc = pd.DataFrame(
         [
             {
-                "model": "persistence",
-                "split": "test",
+                "model": model,
+                "split": split,
                 "target": t,
                 "horizon": 1,
                 "seed": 0,
@@ -205,27 +212,14 @@ def test_notion_publish_creates_and_updates():
                 "r2": 0.9,
                 "skill": 0.0,
             }
-            for t in ("CO2", "TVOC")
-        ]
-        + [
-            {
-                "model": "persistence",
-                "split": "val",
-                "target": "CO2",
-                "horizon": 1,
-                "seed": 0,
-                "mae": 1.0,
-                "rmse": 2.0,
-                "r2": 0.9,
-                "skill": 0.0,
-            }
+            for t in targets
         ]
     )
     risk = pd.DataFrame(
         [
             {
-                "model": "persistence",
-                "split": "test",
+                "model": model,
+                "split": split,
                 "horizon": 1,
                 "seed": 0,
                 "macro_f1": 0.6,
@@ -233,78 +227,70 @@ def test_notion_publish_creates_and_updates():
             }
         ]
     )
-    meta = {("persistence", 1, 0): {"trained_by": "Franco", "commit": "abc", "created_at": "x"}}
-    rows = build_rows(conc, risk, meta)
-    assert len(rows) == 2 and rows[0]["Macro-F1 riesgo"] == 0.6 and rows[0]["Entrenó"] == "Franco"
+    return conc, risk
 
-    fake = _FakeNotion(existing_titles={rows[1]["Corrida"]})
+
+@pytest.fixture
+def notion_cfg():
+    return load_notion_config(ROOT / "configs" / "notion.yaml")
+
+
+def test_notion_publish_creates_and_updates(notion_cfg):
+    conc, risk = _frames(targets=("CO2", "TVOC"))
+    val_conc, _ = _frames(split="val")
+    meta = {("persistence", 1, 0): {"trained_by": "tester", "commit": "abc", "created_at": "x"}}
+    rows = build_rows(pd.concat([conc, val_conc]), risk, meta, notion_cfg)
+    p = notion_cfg.properties
+    assert len(rows) == 2
+    assert rows[0][p["macro_f1"]] == 0.6 and rows[0][p["trained_by"]] == "tester"
+    assert rows[0][notion_cfg.title] == "Persistencia · CO2 · h1 · s0"
+
+    fake = _FakeNotion(existing_titles={rows[1][notion_cfg.title]})
     assert publish(rows, "t", "db", client=fake) == 2
     assert len(fake.created) == 1 and len(fake.updated) == 1
     parent, props = fake.created[0]
     assert parent == {"type": "data_source_id", "data_source_id": "ds1"}
-    assert rows[0]["Modelo"] == "Persistencia"
-    assert rows[0]["Corrida"].startswith("persistence ·")
-    assert props["Modelo"] == {"select": {"name": "Persistencia"}}
-    assert props["Recall Alto/Muy alto"] == {"number": 0.8}
+    assert props[p["model"]] == {"select": {"name": "Persistencia"}}
+    assert props[p["high_recall"]] == {"number": 0.8}
 
 
-def test_notion_maps_models_and_rejects_unknown():
-    def row(model, trainer="Franco"):
-        conc = pd.DataFrame(
-            [
-                {
-                    "model": model,
-                    "split": "test",
-                    "target": "CO2",
-                    "horizon": 1,
-                    "seed": 0,
-                    "mae": 1.0,
-                    "rmse": 2.0,
-                    "r2": 0.9,
-                    "skill": 0.0,
-                }
-            ]
-        )
-        risk = pd.DataFrame(
-            [
-                {
-                    "model": model,
-                    "split": "test",
-                    "horizon": 1,
-                    "seed": 0,
-                    "macro_f1": 0.5,
-                    "high_recall": 0.5,
-                }
-            ]
-        )
-        return build_rows(conc, risk, {(model, 1, 0): {"trained_by": trainer}})[0]
+def test_notion_labels_and_titles(notion_cfg):
+    assert model_label("chronos", notion_cfg) == "Chronos-2"
+    assert model_label("fusion_kan_gate", notion_cfg) == notion_cfg.fusion_label
+    assert run_title("fusion_ridge", "PM10", 30, 2, notion_cfg).startswith("Fusión (ridge) ·")
+    with pytest.raises(ValueError, match="sin etiqueta"):
+        model_label("xgboost", notion_cfg)
 
-    assert row("lightgbm")["Modelo"] == "LightGBM"
-    assert row("sigkan")["Modelo"] == "SigKAN"
-    assert row("gnn")["Modelo"] == "GNN"
-    assert row("chronos")["Modelo"] == "Chronos-2"
-    fusion = row("fusion_kan_gate")
-    assert fusion["Modelo"] == "Fusión"
-    assert fusion["Corrida"].startswith("fusion_kan_gate ·")
-    with pytest.raises(ValueError, match="no tiene opción"):
-        row("xgboost")
-    with pytest.raises(ValueError, match="Entrenó"):
-        row("persistence", trainer="solaremix")
+
+def test_notion_requires_trainer(notion_cfg):
+    conc, risk = _frames()
+    with pytest.raises(ValueError, match="IAQ_TRAINED_BY"):
+        build_rows(conc, risk, {("persistence", 1, 0): {}}, notion_cfg)
+
+
+def test_notion_aborts_before_writing_on_unknown_option(notion_cfg):
+    conc, risk = _frames(targets=("CO2", "TVOC"))
+    rows = build_rows(conc, risk, {("persistence", 1, 0): {"trained_by": "tester"}}, notion_cfg)
+    rows[1][notion_cfg.properties["trained_by"]] = "desconocido"
+    fake = _FakeNotion()
+    with pytest.raises(ValueError, match="opciones"):
+        publish(rows, "t", "db", client=fake)
+    assert fake.created == [] and fake.updated == []
 
 
 def test_notion_rejects_select_outside_live_options():
-    prop = {"type": "select", "select": {"options": [{"name": "Persistencia"}, {"name": "GNN"}]}}
+    prop = _select(["Persistencia", "GNN"])
     _reject_unknown_option(prop, "Modelo", "Persistencia")
     with pytest.raises(ValueError, match="opciones"):
         _reject_unknown_option(prop, "Modelo", "persistence")
 
 
-def test_trained_by_requires_known_name(monkeypatch):
+def test_trained_by_requires_a_name(monkeypatch):
     monkeypatch.delenv("IAQ_TRAINED_BY", raising=False)
     with pytest.raises(RuntimeError, match="IAQ_TRAINED_BY"):
         trained_by()
-    monkeypatch.setenv("IAQ_TRAINED_BY", "solaremix")
+    monkeypatch.setenv("IAQ_TRAINED_BY", "  ")
     with pytest.raises(RuntimeError, match="IAQ_TRAINED_BY"):
         trained_by()
-    monkeypatch.setenv("IAQ_TRAINED_BY", "Franco")
-    assert trained_by() == "Franco"
+    monkeypatch.setenv("IAQ_TRAINED_BY", "tester")
+    assert trained_by() == "tester"

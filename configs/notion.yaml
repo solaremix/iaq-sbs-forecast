@@ -1,0 +1,24 @@
+# Esquema de la base de corridas en Notion. El token y el id de la base van en .env.
+title: Corrida
+split: test
+properties:
+  model: Modelo
+  target: Contaminante
+  horizon: Horizonte
+  seed: Semilla
+  mae: MAE
+  rmse: RMSE
+  r2: R2
+  skill: Skill
+  macro_f1: Macro-F1 riesgo
+  high_recall: Recall Alto/Muy alto
+  trained_by: Entrenó
+  commit: Commit
+  created_at: Fecha
+model_labels:
+  persistence: Persistencia
+  lightgbm: LightGBM
+  sigkan: SigKAN
+  gnn: GNN
+  chronos: Chronos-2
+fusion_label: Fusión

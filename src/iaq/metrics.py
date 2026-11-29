@@ -21,9 +21,6 @@ CONC_GROUP = ["model", "split", "target", "horizon", "seed"]
 RISK_GROUP = ["model", "split", "horizon", "seed"]
 
 
-# --------------------------------------------------------------------------- concentración
-
-
 def mae(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(np.mean(np.abs(np.asarray(y_true) - np.asarray(y_pred))))
 
@@ -83,9 +80,6 @@ def concentration_metrics(preds: pd.DataFrame, baseline: str = BASELINE) -> pd.D
         rows.append(row)
     cols = [*CONC_GROUP, "n", "mae", "rmse", "r2", "skill", "mae_co2_gt400", "n_co2_gt400"]
     return pd.DataFrame(rows, columns=cols)
-
-
-# --------------------------------------------------------------------------- riesgo
 
 
 def risk_frame(preds: pd.DataFrame, pm10_cutoff: float = DEFAULT_PM10_CUTOFF) -> pd.DataFrame:
@@ -179,9 +173,6 @@ def risk_metrics(rf: pd.DataFrame) -> pd.DataFrame:
         "confusion_matrix",
     ]
     return pd.DataFrame(rows, columns=cols)
-
-
-# --------------------------------------------------------------------------- Diebold-Mariano
 
 
 def diebold_mariano(e1: np.ndarray, e2: np.ndarray, horizon: int) -> tuple[float, float]:

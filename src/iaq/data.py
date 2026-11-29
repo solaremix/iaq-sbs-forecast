@@ -41,9 +41,6 @@ class DataIntegrityError(RuntimeError):
     """El dataset o los artefactos procesados no son los esperados."""
 
 
-# --------------------------------------------------------------------------- carga
-
-
 def load_raw(path: Path, expected_sha256: str | None = None) -> pd.DataFrame:
     """Lee el CSV original respetando el orden de filas. El índice es `sample_id`."""
     if not path.exists():
@@ -61,9 +58,6 @@ def load_raw(path: Path, expected_sha256: str | None = None) -> pd.DataFrame:
         raise DataIntegrityError("el dataset tiene valores nulos")
     df.index = pd.RangeIndex(len(df), name="sample_id")
     return df
-
-
-# --------------------------------------------------------------------------- tramos
 
 
 def compute_segments(df: pd.DataFrame) -> np.ndarray:
@@ -144,9 +138,6 @@ def row_blocks(segments: list[SegmentSplit], n_rows: int) -> np.ndarray:
     return out
 
 
-# --------------------------------------------------------------------------- ventanas
-
-
 def build_windows(segments: list[SegmentSplit], window_length: int, horizon: int) -> pd.DataFrame:
     """Índice de ventanas: una fila por `t` válido, con su tramo y split."""
     parts = []
@@ -169,9 +160,6 @@ def build_windows(segments: list[SegmentSplit], window_length: int, horizon: int
     out["sample_id"] = out["sample_id"].astype("int64")
     out["segment_id"] = out["segment_id"].astype("int64")
     return out
-
-
-# --------------------------------------------------------------------------- escalador
 
 
 @dataclass
@@ -204,9 +192,6 @@ class Scaler:
     @classmethod
     def load(cls, path: Path) -> Scaler:
         return cls(**json.loads(path.read_text(encoding="utf-8")))
-
-
-# --------------------------------------------------------------------------- preparación
 
 
 @dataclass
@@ -326,9 +311,6 @@ def prepare_data(raw: pd.DataFrame, cfg: DataConfig) -> Prepared:
     scaler = Scaler.fit(raw.loc[rows["block"] == "train"])
     report = build_report(raw, rows, segments, windows, cfg)
     return Prepared(raw, rows, segments, windows, scaler, report, cfg.window_length)
-
-
-# --------------------------------------------------------------------------- E/S
 
 
 def save_prepared(prep: Prepared, out_dir: Path) -> None:

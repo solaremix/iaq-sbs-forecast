@@ -11,6 +11,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 DEFAULT_DATA_CONFIG = Path("configs/data.yaml")
+DEFAULT_NOTION_CONFIG = Path("configs/notion.yaml")
 
 
 class _Strict(BaseModel):
@@ -133,3 +134,43 @@ def load_model_config(name: str, configs_dir: Path = Path("configs")) -> ModelCo
     if cfg.name != name:
         raise ValueError(f"{path}: name={cfg.name!r} no coincide con el archivo")
     return cfg
+
+
+NOTION_FIELDS = (
+    "model",
+    "target",
+    "horizon",
+    "seed",
+    "mae",
+    "rmse",
+    "r2",
+    "skill",
+    "macro_f1",
+    "high_recall",
+    "trained_by",
+    "commit",
+    "created_at",
+)
+
+
+class NotionConfig(_Strict):
+    """Nombres de propiedades y etiquetas de la base de corridas en Notion."""
+
+    title: str
+    split: str = "test"
+    properties: dict[str, str]
+    model_labels: dict[str, str]
+    fusion_label: str
+
+    @field_validator("properties")
+    @classmethod
+    def _all_fields(cls, v: dict[str, str]) -> dict[str, str]:
+        missing = sorted(set(NOTION_FIELDS) - set(v))
+        extra = sorted(set(v) - set(NOTION_FIELDS))
+        if missing or extra:
+            raise ValueError(f"properties: faltan {missing}, sobran {extra}")
+        return v
+
+
+def load_notion_config(path: Path = DEFAULT_NOTION_CONFIG) -> NotionConfig:
+    return NotionConfig(**_read_yaml(path))
