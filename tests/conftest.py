@@ -67,12 +67,3 @@ def synthetic_raw() -> pd.DataFrame:
 @pytest.fixture
 def cfg(tmp_path) -> DataConfig:
     return make_cfg(tmp_path)
-
-
-@pytest.fixture
-def real_raw() -> pd.DataFrame:
-    if not RAW_DATASET.exists():
-        pytest.skip("falta data/raw/dataset.csv")
-    from iaq.data import load_raw
-
-    return load_raw(RAW_DATASET)
