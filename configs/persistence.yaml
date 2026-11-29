@@ -1,0 +1,5 @@
+# Baseline: ŷ(t + h) = y(t). Determinista, una sola semilla.
+name: persistence
+seeds: [0]
+implemented: true
+params: {}

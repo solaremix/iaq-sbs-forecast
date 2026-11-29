@@ -1,0 +1,9 @@
+# STUB: diseño en src/iaq/fusion.py. Se ajusta con las predicciones de validación.
+name: fusion
+implemented: false
+params:
+  experts: [sigkan, gnn, chronos]
+  methods: [weighted_average, ridge_stacking, kan_gate]
+  ridge_alpha: 1.0
+  gate_inputs: ["People density", "Normal ventilation", "Natural ventilation", "Door open"]
+  gate_hidden: [4]

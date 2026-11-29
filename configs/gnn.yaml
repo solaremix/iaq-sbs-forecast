@@ -1,0 +1,14 @@
+# STUB: diseño en src/iaq/models/gnn.py. Valores tentativos, sin tuning.
+name: gnn
+implemented: false
+params:
+  graph: learned          # learned | correlation (calculada solo con train)
+  correlation_threshold: 0.3
+  hidden_dim: 64
+  heads: 4
+  num_layers: 2
+  dropout: 0.1
+  epochs: 100
+  batch_size: 256
+  learning_rate: 0.001
+  patience: 10

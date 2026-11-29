@@ -1,0 +1,25 @@
+# Protocolo de datos. Cambiar cualquier valor exige volver a correr `iaq prepare`.
+paths:
+  raw: data/raw/dataset.csv
+  processed: data/processed
+  predictions: results/predictions
+  tables: results/tables
+  figures: results/figures
+
+# SHA-256 del dataset original. `prepare` se detiene si no coincide.
+sha256: 38e1c5b29278f368a856e34ff6a91e330e807694259dd9550f363f4a316a8f31
+
+window_length: 30        # L: entrada = filas [t - L + 1, t]
+horizons: [1, 10, 30]    # h: objetivo = fila t + h
+
+split:                   # cronológico dentro de cada tramo, por filas
+  train: 0.70
+  val: 0.15
+  test: 0.15
+
+gap: null                # filas descartadas al inicio de val y de test; null = max(horizons)
+
+seeds: [0, 1, 2, 3, 4]
+
+risk:
+  pm10_cutoff: 40        # µg/m³; cualquier valor en [36, 48] reproduce Level (pendiente de confirmar)

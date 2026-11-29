@@ -39,7 +39,6 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "NPY", "PD", "RUF"]
 ignore = [
-    "PD901",  # nombre `df` es claro en este proyecto
     "RUF001", # caracteres ambiguos en strings (usamos español y símbolos)
     "RUF002",
     "RUF003",
