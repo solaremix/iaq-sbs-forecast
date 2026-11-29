@@ -53,6 +53,11 @@ addopts = "-ra --strict-markers"
 markers = [
     "data: requiere data/raw/dataset.csv (se salta si falta)",
 ]
+filterwarnings = [
+    # scienceplots usa APIs de matplotlib deprecadas en 3.11 (se eliminan en 3.13)
+    "ignore::matplotlib.MatplotlibDeprecationWarning:scienceplots",
+    "ignore::matplotlib.MatplotlibDeprecationWarning:scienceplots.styles_discovery",
+]
 
 [dependency-groups]
 dev = [
