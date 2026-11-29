@@ -1,0 +1,26 @@
+# Datos (nunca se versionan)
+data/
+.env
+
+# Entorno y cachés
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Artefactos de modelos
+checkpoints/
+*.pt
+*.ckpt
+*.keras
+
+# Notebooks
+.ipynb_checkpoints/
+__marimo__/
+
+# Editores / SO
+.idea/
+.DS_Store

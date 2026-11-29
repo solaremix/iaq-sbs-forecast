@@ -1,0 +1,41 @@
+[project]
+name = "iaq"
+version = "0.1.0"
+description = "Pronóstico de contaminantes de aire interior y riesgo de Síndrome del Edificio Enfermo con mezcla de expertos"
+readme = "README.md"
+authors = [
+    { name = "solaremix", email = "" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[project.scripts]
+iaq = "iaq.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11.7,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "NPY", "PD", "RUF"]
+ignore = [
+    "PD901",  # nombre `df` es claro en este proyecto
+    "RUF001", # caracteres ambiguos en strings (usamos español y símbolos)
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["iaq"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "data: requiere data/raw/dataset.csv (se salta si falta)",
+]
