@@ -8,10 +8,9 @@ pesa cada experto según la ocupación, la ventilación y la puerta.
 Tesis de titulación — Ingeniería de Sistemas, Universidad de Lima.
 Autores: Rodrigo Linares y Franco Sotelo Gómez.
 
-> **Estado: Fase 0.** Están listos la estructura, el pipeline de datos sin fuga, la regla de
-> riesgo, las métricas, el formato de resultados y el baseline de persistencia de punta a
-> punta. SigKAN, GNN, Chronos-2, LightGBM y la fusión tienen la interfaz definida y el diseño
-> documentado, pero aún no están implementados.
+> **Estado: Fase 1 en curso.** LightGBM, SigKAN, la GNN y Chronos-2 ya entrenan
+> (`iaq train`, `iaq tune`). La fusión sigue en stub. Falta correr las semillas y congelar
+> los hiperparámetros con validación.
 
 ## Requisitos
 
@@ -49,10 +48,11 @@ uv run iaq train --model persistence --horizon 30 --seed 0
 uv run iaq train --model persistence --all            # todos los horizontes y semillas del modelo
 uv run iaq evaluate                                   # tablas → results/tables/, figuras → results/figures/
 uv run iaq evaluate --notion                          # además publica cada corrida en Notion (requiere .env)
+uv run iaq tune --model lightgbm --horizon 1       # Optuna, solo validación
 uv run iaq fuse                                       # pendiente (stub)
 ```
 
-Modelos: `persistence` (listo), `lightgbm`, `sigkan`, `gnn`, `chronos` (stubs).
+Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn`, `chronos`. La fusión sigue en stub.
 Cada uno tiene su `configs/{modelo}.yaml`; el protocolo de datos está en `configs/data.yaml`.
 
 ### Notion
@@ -123,7 +123,7 @@ src/iaq/
   risk.py            regla de riesgo SBS
   results.py         formato de predicciones (pandera)
   metrics.py         métricas y Diebold-Mariano
-  models/            base, persistence y stubs (lightgbm, sigkan, gnn, chronos)
+  models/            base, persistence, lightgbm, sigkan, gnn, chronos
   fusion.py          stubs de fusión
   train.py, evaluate.py, figures.py, notion.py, cli.py
 tests/               unitarios (sintéticos) + integración con el dataset (@pytest.mark.data)
@@ -143,33 +143,24 @@ Commits con [Conventional Commits](https://www.conventionalcommits.org/es/).
 
 ## Para Franco
 
-Pasos para entrenar en tu laptop (la GNN, cuando esté implementada):
+La GNN, el tuning y las semillas, corren en tu M4. En la máquina de Rodrigo ese
+modelo se niega a arrancar. Cuenta unas 2–3 h. Si se corta, vuelve a correr el mismo
+comando: sigue donde quedó.
+
+Una sola vez:
+
+1. Acepta la invitación del repo.
+2. Instala [uv](https://docs.astral.sh/uv/) y `gh` (`brew install gh`), y entra con `gh auth login`.
+3. Clona: `git clone https://github.com/solaremix/iaq-sbs-forecast.git`.
+4. Baja `dataset.csv` de la carpeta Titulación en Drive y déjalo en `data/raw/dataset.csv`.
+5. Crea `.env` con la línea `IAQ_TRAINED_BY=Franco`. No hace falta `NOTION_TOKEN`.
+
+Después solo:
 
 ```bash
-# 1. Una sola vez
-git clone https://github.com/solaremix/iaq-sbs-forecast.git
-cd iaq-sbs-forecast
-uv sync --all-groups
-# copia dataset.csv en data/raw/dataset.csv y verifica:
-shasum -a 256 data/raw/dataset.csv   # 38e1c5b2…4a316a8f31
-
-# 2. Cada vez que haya cambios
-git pull
-uv sync --all-groups
-uv run iaq prepare
-
-# 3. Entrenar y evaluar
-uv run iaq train --model gnn --all        # todos los horizontes y semillas 0–4
-uv run iaq evaluate
-
-# 4. Subir resultados
-git add results/
-git commit -m "chore(results): gnn predictions"
-git push
+bash scripts/franco_gnn.sh
 ```
 
-- Tu nombre queda registrado como «Entrenó» (sale de `git config user.name`; puedes forzarlo
-  con `IAQ_TRAINED_BY="Franco" uv run iaq train ...`).
-- Para comprobar que todo está bien antes de entrenar: `uv run iaq train --model persistence --all`
-  y `uv run pytest`.
-- Si `iaq train` dice que los artefactos no corresponden a la config, corre `uv run iaq prepare`.
+El script comprueba el entorno, tunea h = 10, entrena las cinco semillas en los tres
+horizontes, corre los tests y abre el PR `gnn-franco`. Si algo falla, mándale la
+salida a Rodrigo.

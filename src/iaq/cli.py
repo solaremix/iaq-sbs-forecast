@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import os
+import tempfile
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from dotenv import load_dotenv
 
 from iaq.config import DEFAULT_DATA_CONFIG, load_data_config, load_model_config
+
+# No pisa variables ya exportadas. Franco y Rodrigo ponen IAQ_TRAINED_BY en su .env.
+load_dotenv(override=False)
 
 app = typer.Typer(
     help="Pronóstico de contaminantes de aire interior y riesgo SBS.",
@@ -24,6 +30,18 @@ ConfigOpt = Annotated[
 def _fail(msg: str) -> None:
     typer.secho(f"Error: {msg}", fg=typer.colors.RED, err=True)
     raise typer.Exit(1)
+
+
+def _gnn_is_francos(model: str) -> None:
+    """La GNN no se corre en la máquina de Rodrigo."""
+    if model != "gnn":
+        return
+    who = os.environ.get("IAQ_TRAINED_BY", "").strip()
+    if who != "Franco":
+        _fail(
+            "la GNN la tunea y entrena Franco en su M4 (IAQ_TRAINED_BY=Franco). "
+            "En esta máquina no se corre."
+        )
 
 
 @app.command()
@@ -48,17 +66,26 @@ def train(
     all_: Annotated[
         bool, typer.Option("--all", help="Todos los horizontes y semillas del modelo.")
     ] = False,
+    skip_existing: Annotated[
+        bool,
+        typer.Option("--skip-existing", help="No reentrena un Parquet que ya sea válido."),
+    ] = False,
     config: ConfigOpt = DEFAULT_DATA_CONFIG,
 ) -> None:
     """Entrena un modelo y escribe sus predicciones de val y test en results/predictions/."""
+    import pandera.errors
+
     from iaq.data import DataIntegrityError, load_prepared
+    from iaq.hparams import materialize
     from iaq.models import MODELS
+    from iaq.results import prediction_path, read_predictions
     from iaq.train import model_seeds, train_one
 
     cfg = load_data_config(config)
     configs_dir = config.resolve().parent
     if model not in MODELS:
         _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
+    _gnn_is_francos(model)
     model_cfg = load_model_config(model, configs_dir)
     if not model_cfg.implemented:
         _fail(f"{model} todavía no está implementado (stub). Ver src/iaq/models/{model}.py")
@@ -73,11 +100,80 @@ def train(
     except (DataIntegrityError, FileNotFoundError) as exc:
         _fail(str(exc))
     for h, s in runs:
+        if skip_existing:
+            existing = prediction_path(cfg.path("predictions"), model, h, s)
+            if existing.exists():
+                try:
+                    read_predictions(existing)
+                except (OSError, ValueError, KeyError, pandera.errors.SchemaError):
+                    typer.echo(f"{model} h={h} seed={s} no es válido, se reentrena")
+                else:
+                    typer.echo(f"{model} h={h} seed={s} ya existe, se omite")
+                    continue
+        run_configs = configs_dir
+        temp = None
+        if model_cfg.params.get("frozen_by_horizon"):
+            temp = tempfile.TemporaryDirectory()
+            run_configs = materialize(configs_dir, model, h, Path(temp.name))
         try:
-            path = train_one(model, h, s, cfg, prepared, configs_dir)
+            path = train_one(model, h, s, cfg, prepared, run_configs)
+        except (ValueError, RuntimeError) as exc:
+            _fail(str(exc))
+        finally:
+            if temp is not None:
+                temp.cleanup()
+        typer.echo(f"{model} h={h} seed={s} → {path.relative_to(cfg.root)}")
+
+
+@app.command()
+def tune(
+    model: Annotated[str, typer.Option("--model", "-m", help="Nombre del modelo.")],
+    horizon: Annotated[int | None, typer.Option("--horizon", "-h", help="Horizonte.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Todos los horizontes del modelo.")] = False,
+    trials: Annotated[
+        int | None,
+        typer.Option("--trials", help="Total de trials del estudio. Por defecto, el YAML."),
+    ] = None,
+    freeze: Annotated[
+        bool,
+        typer.Option("--freeze", help="Escribe el mejor trial en el YAML del modelo."),
+    ] = False,
+    config: ConfigOpt = DEFAULT_DATA_CONFIG,
+) -> None:
+    """Busca hiperparámetros con Optuna usando solo validación."""
+    from iaq.data import DataIntegrityError, load_prepared
+    from iaq.models import MODELS
+    from iaq.tune import tune_horizons, tune_one
+
+    cfg = load_data_config(config)
+    configs_dir = config.resolve().parent
+    if model not in MODELS:
+        _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
+    _gnn_is_francos(model)
+    model_cfg = load_model_config(model, configs_dir)
+    if not model_cfg.implemented:
+        _fail(f"{model} todavía no está implementado (stub).")
+    if all_ and horizon is not None:
+        _fail("usa --horizon o --all, no los dos")
+    if all_:
+        try:
+            horizons = tune_horizons(model_cfg, cfg.horizons)
         except ValueError as exc:
             _fail(str(exc))
-        typer.echo(f"{model} h={h} seed={s} → {path.relative_to(cfg.root)}")
+    elif horizon is None:
+        _fail("indica --horizon o usa --all")
+    else:
+        horizons = [horizon]
+    try:
+        prepared = load_prepared(cfg)
+    except (DataIntegrityError, FileNotFoundError) as exc:
+        _fail(str(exc))
+    for h in horizons:
+        try:
+            path = tune_one(model, h, cfg, prepared, configs_dir, n_trials=trials, freeze=freeze)
+        except (ValueError, RuntimeError) as exc:
+            _fail(str(exc))
+        typer.echo(f"{model} h={h} → {path.relative_to(cfg.root)}")
 
 
 @app.command()
@@ -89,7 +185,7 @@ def evaluate(
     config: ConfigOpt = DEFAULT_DATA_CONFIG,
 ) -> None:
     """Calcula métricas, pruebas DM y figuras a partir de results/predictions/."""
-    from iaq.evaluate import run_evaluate
+    from iaq.evaluate import concentration_summary, run_evaluate
 
     cfg = load_data_config(config)
     try:
@@ -99,10 +195,13 @@ def evaluate(
     for p in ev.tables + ev.figures:
         typer.echo(f"→ {p.relative_to(cfg.root)}")
 
-    test = ev.concentration[ev.concentration["split"] == "test"]
-    summary = test.groupby(["model", "target", "horizon"])[["mae", "rmse", "r2", "skill"]].mean()
-    typer.echo("\nTest (media sobre semillas):")
-    typer.echo(summary.round(4).to_string())
+    summary = concentration_summary(ev.concentration)
+    shown = summary.copy()
+    for column in shown.columns:
+        if column.endswith(("_mean", "_std")):
+            shown[column] = shown[column].map(lambda value: f"{value:.4f}")
+    typer.echo("\nTest (media ± DE sobre semillas):")
+    typer.echo(shown.to_string(index=False))
 
     if notion:
         from iaq.notion import build_rows, credentials, publish

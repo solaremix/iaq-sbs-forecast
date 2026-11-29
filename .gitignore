@@ -13,6 +13,7 @@ htmlcov/
 
 # Artefactos de modelos
 checkpoints/
+results/tuning/*.db
 *.pt
 *.ckpt
 *.keras

@@ -8,7 +8,8 @@ authors = [
 ]
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "matplotlib>=3.11.2",
+    # scienceplots usa APIs que matplotlib elimina en la 3.13.
+    "matplotlib>=3.11.2,<3.13",
     "notion-client>=3.1.0",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
@@ -57,6 +58,8 @@ filterwarnings = [
     # scienceplots usa APIs de matplotlib deprecadas en 3.11 (se eliminan en 3.13)
     "ignore::matplotlib.MatplotlibDeprecationWarning:scienceplots",
     "ignore::matplotlib.MatplotlibDeprecationWarning:scienceplots.styles_discovery",
+    # Keras 3 convierte tensores de torch con np.array(..., copy=False); NumPy 2 lo depreca.
+    "ignore:__array__ implementation doesn't accept a copy keyword:DeprecationWarning:keras",
 ]
 
 [dependency-groups]

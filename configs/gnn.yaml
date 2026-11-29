@@ -1,14 +1,24 @@
-# STUB: diseño en src/iaq/models/gnn.py. Valores tentativos, sin tuning.
+# Grafo aprendido (embeddings de nodo) es el resultado principal.
+# graph: correlation es la ablación; la correlación se calcula solo con train.
+# Se tunea solo h = 10 (20 trials). Esos hiperparámetros se reutilizan en h = 1 y h = 30.
+# Espacio (graph se queda en learned): target_mode {delta, level}, hidden_dim {32, 64},
+# heads {2, 4}, num_layers {1, 2}, learning_rate {0.001, 0.0003}.
 name: gnn
-implemented: false
+implemented: true
 params:
-  graph: learned          # learned | correlation (calculada solo con train)
+  target_mode: delta
+  device: cpu
+  n_trials: 20
+  tune_horizons: [10]
+  pruner: median
+  sampler_startup_trials: 5
+  graph: learned
   correlation_threshold: 0.3
   hidden_dim: 64
   heads: 4
   num_layers: 2
   dropout: 0.1
-  epochs: 100
+  epochs: 40
   batch_size: 256
   learning_rate: 0.001
-  patience: 10
+  patience: 8

@@ -1,10 +1,23 @@
-# STUB: diseño en src/iaq/models/lightgbm.py. Valores tentativos, sin tuning.
+# Referencia clásica. Un regresor por objetivo.
+# Espacio: target_mode {delta, level}, learning_rate {0.03, 0.05, 0.1},
+# num_leaves {15, 31, 63}, min_child_samples {20, 50, 100}.
+# `frozen_by_horizon` pisa estos valores al entrenar: cada horizonte tiene los suyos.
 name: lightgbm
-implemented: false
+implemented: true
 params:
+  target_mode: delta
+  device: cpu
+  n_trials: 30
   lags: [1, 2, 3, 5, 10, 20, 30]
   window_stats: [mean, std, min, max, last_minus_first]
   n_estimators: 1000
   learning_rate: 0.05
   num_leaves: 31
+  min_child_samples: 20
   early_stopping_rounds: 50
+  # iaq-frozen-by-horizon
+  frozen_by_horizon:
+    1: {target_mode: delta, learning_rate: 0.05, num_leaves: 63, min_child_samples: 20}
+    10: {target_mode: delta, learning_rate: 0.1, num_leaves: 31, min_child_samples: 20}
+    30: {target_mode: delta, learning_rate: 0.05, num_leaves: 31, min_child_samples: 100}
+  # /iaq-frozen-by-horizon

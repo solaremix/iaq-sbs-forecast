@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,10 +16,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Instalar uv
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
 
@@ -32,4 +33,23 @@ jobs:
         run: uv run --no-sync ruff format --check
 
       - name: Tests (sin el dataset)
+        run: uv run --no-sync pytest -m "not data"
+
+  # No corre en cada push: instala el grupo models (torch, keras, chronos) y
+  # ejecuta los tests de expertos en CPU. Se dispara a mano desde la pestaña Actions.
+  models:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      - name: Instalar dependencias (incluye models)
+        run: uv sync --locked --all-groups
+
+      - name: Tests de expertos en CPU (sin el dataset)
         run: uv run --no-sync pytest -m "not data"

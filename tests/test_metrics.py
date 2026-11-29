@@ -164,3 +164,74 @@ def test_dm_table_pairs_seeds(rng):
     assert set(dm["seed_b"]) == {0} and set(dm["seed_a"]) == {0, 1, 2}
     assert (dm["model_a"] == "gnn").all() and (dm["dm_stat"] < 0).all()
     assert set(dm["split"]) == {"test"}
+
+
+def test_summaries_average_seeds_on_test_only():
+    from iaq.evaluate import concentration_summary, risk_summary
+
+    concentration = pd.DataFrame(
+        [
+            dict(
+                model="gnn",
+                split="test",
+                target="CO2",
+                horizon=1,
+                seed=0,
+                mae=1.0,
+                rmse=2.0,
+                r2=0.5,
+                skill=0.1,
+            ),
+            dict(
+                model="gnn",
+                split="test",
+                target="CO2",
+                horizon=1,
+                seed=1,
+                mae=3.0,
+                rmse=4.0,
+                r2=0.7,
+                skill=0.3,
+            ),
+            dict(
+                model="gnn",
+                split="val",
+                target="CO2",
+                horizon=1,
+                seed=0,
+                mae=9.0,
+                rmse=9.0,
+                r2=0.0,
+                skill=0.0,
+            ),
+        ]
+    )
+    summary = concentration_summary(concentration)
+    assert len(summary) == 1
+    assert summary.loc[0, "mae_mean"] == pytest.approx(2.0)
+    assert summary.loc[0, "mae_std"] == pytest.approx(np.std([1.0, 3.0], ddof=1))
+    risk = pd.DataFrame(
+        [
+            dict(
+                model="gnn",
+                split="test",
+                horizon=1,
+                seed=0,
+                macro_f1=0.4,
+                high_precision=0.5,
+                high_recall=0.6,
+            ),
+            dict(
+                model="gnn",
+                split="test",
+                horizon=1,
+                seed=1,
+                macro_f1=0.6,
+                high_precision=0.7,
+                high_recall=0.8,
+            ),
+        ]
+    )
+    got = risk_summary(risk)
+    assert got.loc[0, "high_precision_mean"] == pytest.approx(0.6)
+    assert got.loc[0, "high_recall_mean"] == pytest.approx(0.7)

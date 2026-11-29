@@ -24,6 +24,68 @@ class Evaluation:
     metadata: dict[tuple[str, int, int], dict[str, Any]]
 
 
+def _mean_std(group: pd.DataFrame, column: str) -> tuple[float, float]:
+    std = group[column].std(ddof=1) if len(group) > 1 else 0.0
+    return float(group[column].mean()), float(0.0 if pd.isna(std) else std)
+
+
+def concentration_summary(concentration: pd.DataFrame) -> pd.DataFrame:
+    """Tabla principal de test: media y desviación sobre semillas."""
+    sub = concentration[concentration["split"] == "test"]
+    rows = []
+    for (model, target, horizon), group in sub.groupby(["model", "target", "horizon"], sort=True):
+        row = {
+            "model": model,
+            "target": target,
+            "horizon": int(horizon),
+            "n_seeds": int(group["seed"].nunique()),
+        }
+        for metric in ("mae", "rmse", "r2", "skill"):
+            mean, std = _mean_std(group, metric)
+            row[f"{metric}_mean"] = mean
+            row[f"{metric}_std"] = std
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def risk_summary(risk: pd.DataFrame) -> pd.DataFrame:
+    """E5: macro-F1, precisión y recall de alto en test, media y desviación sobre semillas."""
+    sub = risk[risk["split"] == "test"]
+    rows = []
+    for (model, horizon), group in sub.groupby(["model", "horizon"], sort=True):
+        row = {
+            "model": model,
+            "horizon": int(horizon),
+            "n_seeds": int(group["seed"].nunique()),
+        }
+        for metric in ("macro_f1", "high_precision", "high_recall"):
+            mean, std = _mean_std(group, metric)
+            row[f"{metric}_mean"] = mean
+            row[f"{metric}_std"] = std
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def cost_table(metadata: dict[tuple[str, int, int], dict[str, Any]]) -> pd.DataFrame:
+    """Parámetros, device y tiempos registrados en el Parquet de cada corrida."""
+    rows = []
+    for (model, horizon, seed), meta in sorted(metadata.items(), key=lambda item: item[0]):
+        rows.append(
+            {
+                "model": model,
+                "horizon": horizon,
+                "seed": seed,
+                "n_parameters": meta.get("n_parameters"),
+                "n_parameters_unit": meta.get("n_parameters_unit"),
+                "device": meta.get("device"),
+                "fit_seconds": meta.get("fit_seconds", meta.get("fit_predict_seconds")),
+                "predict_seconds": meta.get("predict_seconds"),
+                "target_mode": meta.get("target_mode"),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def _write(df: pd.DataFrame, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(path, index=False, float_format="%.6g")
@@ -45,7 +107,10 @@ def run_evaluate(cfg: DataConfig, figures: bool = True) -> Evaluation:
     tables_dir = cfg.path("tables")
     tables = [
         _write(conc, tables_dir / "metrics_concentration.csv"),
+        _write(concentration_summary(conc), tables_dir / "metrics_summary.csv"),
         _write(risk, tables_dir / "metrics_risk.csv"),
+        _write(risk_summary(risk), tables_dir / "e5_risk.csv"),
+        _write(cost_table(metadata), tables_dir / "cost.csv"),
         _write(dm, tables_dir / "dm_tests.csv"),
     ]
     figs = make_figures(conc, risk, cfg.path("figures")) if figures else []

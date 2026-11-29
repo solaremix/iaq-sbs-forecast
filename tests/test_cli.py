@@ -10,9 +10,9 @@ import yaml
 from typer.testing import CliRunner
 
 from iaq.cli import app
-from iaq.notion import build_rows, format_property, publish
+from iaq.notion import _reject_unknown_option, build_rows, format_property, publish
 from iaq.results import read_all_predictions, read_metadata
-from iaq.utils import sha256_file
+from iaq.utils import sha256_file, trained_by
 from tests.conftest import ROOT, make_raw
 
 runner = CliRunner()
@@ -39,7 +39,8 @@ def _run(*args):
     return result
 
 
-def test_end_to_end(project):
+def test_end_to_end(project, monkeypatch):
+    monkeypatch.setenv("IAQ_TRAINED_BY", "Rodrigo")
     root, cfg = project
     r = _run("prepare", "--config", cfg)
     assert r.exit_code == 0, r.output
@@ -53,25 +54,63 @@ def test_end_to_end(project):
     assert set(preds["horizon"]) == {1, 5} and set(preds["seed"]) == {0}
     assert set(preds["split"]) == {"val", "test"}
     meta = read_metadata(root / "results" / "predictions" / "persistence" / "h1_s0.parquet")
-    assert {"trained_by", "commit", "created_at"} <= set(meta)
+    assert meta["trained_by"] == "Rodrigo"
+    assert {"commit", "created_at"} <= set(meta)
 
     r = _run("evaluate", "--config", cfg, "--notion")
     assert r.exit_code == 0, r.output
     assert "no se publica en Notion" in r.output
-    for name in ("metrics_concentration.csv", "metrics_risk.csv", "dm_tests.csv"):
+    for name in (
+        "metrics_concentration.csv",
+        "metrics_summary.csv",
+        "metrics_risk.csv",
+        "e5_risk.csv",
+        "dm_tests.csv",
+    ):
         assert (root / "results" / "tables" / name).exists()
+    summary = pd.read_csv(root / "results" / "tables" / "metrics_summary.csv")
+    assert (summary["skill_mean"] == 0).all() and (summary["skill_std"] == 0).all()
     assert (root / "results" / "figures" / "mae_by_horizon.png").exists()
     conc = pd.read_csv(root / "results" / "tables" / "metrics_concentration.csv")
     assert (conc["skill"] == 0).all()
 
 
-def test_train_errors(project):
+def test_skip_existing_does_not_rewrite_a_valid_parquet(project, monkeypatch):
+    monkeypatch.setenv("IAQ_TRAINED_BY", "Rodrigo")
+    root, cfg = project
+    assert _run("prepare", "--config", cfg).exit_code == 0
+    assert _run("train", "--model", "persistence", "--horizon", "1", "--config", cfg).exit_code == 0
+    path = root / "results" / "predictions" / "persistence" / "h1_s0.parquet"
+    stamp = path.stat().st_mtime_ns
+    again = _run(
+        "train",
+        "--model",
+        "persistence",
+        "--horizon",
+        "1",
+        "--skip-existing",
+        "--config",
+        cfg,
+    )
+    assert again.exit_code == 0 and "ya existe" in again.output
+    assert path.stat().st_mtime_ns == stamp
+
+
+def test_gnn_stays_on_francos_machine(project, monkeypatch):
+    monkeypatch.setenv("IAQ_TRAINED_BY", "Rodrigo")
+    _, cfg = project
+    result = _run("tune", "--model", "gnn", "--horizon", "1", "--config", cfg)
+    assert result.exit_code == 1 and "M4" in result.output
+
+
+def test_train_errors(project, monkeypatch):
+    monkeypatch.delenv("IAQ_TRAINED_BY", raising=False)
     _, cfg = project
     r = _run("train", "--model", "persistence", "--horizon", "1", "--config", cfg)
     assert r.exit_code == 1 and "prepare" in r.output
     _run("prepare", "--config", cfg)
     r = _run("train", "--model", "gnn", "--all", "--config", cfg)
-    assert r.exit_code == 1 and "stub" in r.output
+    assert r.exit_code == 1 and "IAQ_TRAINED_BY" in r.output
     r = _run("train", "--model", "persistence", "--horizon", "7", "--config", cfg)
     assert r.exit_code == 1 and "horizonte" in r.output
     r = _run("train", "--model", "persistence", "--horizon", "1", "--seed", "3", "--config", cfg)
@@ -203,5 +242,69 @@ def test_notion_publish_creates_and_updates():
     assert len(fake.created) == 1 and len(fake.updated) == 1
     parent, props = fake.created[0]
     assert parent == {"type": "data_source_id", "data_source_id": "ds1"}
-    assert props["Modelo"] == {"select": {"name": "persistence"}}
+    assert rows[0]["Modelo"] == "Persistencia"
+    assert rows[0]["Corrida"].startswith("persistence ·")
+    assert props["Modelo"] == {"select": {"name": "Persistencia"}}
     assert props["Recall Alto/Muy alto"] == {"number": 0.8}
+
+
+def test_notion_maps_models_and_rejects_unknown():
+    def row(model, trainer="Franco"):
+        conc = pd.DataFrame(
+            [
+                {
+                    "model": model,
+                    "split": "test",
+                    "target": "CO2",
+                    "horizon": 1,
+                    "seed": 0,
+                    "mae": 1.0,
+                    "rmse": 2.0,
+                    "r2": 0.9,
+                    "skill": 0.0,
+                }
+            ]
+        )
+        risk = pd.DataFrame(
+            [
+                {
+                    "model": model,
+                    "split": "test",
+                    "horizon": 1,
+                    "seed": 0,
+                    "macro_f1": 0.5,
+                    "high_recall": 0.5,
+                }
+            ]
+        )
+        return build_rows(conc, risk, {(model, 1, 0): {"trained_by": trainer}})[0]
+
+    assert row("lightgbm")["Modelo"] == "LightGBM"
+    assert row("sigkan")["Modelo"] == "SigKAN"
+    assert row("gnn")["Modelo"] == "GNN"
+    assert row("chronos")["Modelo"] == "Chronos-2"
+    fusion = row("fusion_kan_gate")
+    assert fusion["Modelo"] == "Fusión"
+    assert fusion["Corrida"].startswith("fusion_kan_gate ·")
+    with pytest.raises(ValueError, match="no tiene opción"):
+        row("xgboost")
+    with pytest.raises(ValueError, match="Entrenó"):
+        row("persistence", trainer="solaremix")
+
+
+def test_notion_rejects_select_outside_live_options():
+    prop = {"type": "select", "select": {"options": [{"name": "Persistencia"}, {"name": "GNN"}]}}
+    _reject_unknown_option(prop, "Modelo", "Persistencia")
+    with pytest.raises(ValueError, match="opciones"):
+        _reject_unknown_option(prop, "Modelo", "persistence")
+
+
+def test_trained_by_requires_known_name(monkeypatch):
+    monkeypatch.delenv("IAQ_TRAINED_BY", raising=False)
+    with pytest.raises(RuntimeError, match="IAQ_TRAINED_BY"):
+        trained_by()
+    monkeypatch.setenv("IAQ_TRAINED_BY", "solaremix")
+    with pytest.raises(RuntimeError, match="IAQ_TRAINED_BY"):
+        trained_by()
+    monkeypatch.setenv("IAQ_TRAINED_BY", "Franco")
+    assert trained_by() == "Franco"

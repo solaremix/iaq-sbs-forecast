@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import getpass
 import hashlib
 import os
 import random
@@ -54,9 +53,19 @@ def git_commit() -> str:
     return f"{sha}-dirty" if dirty else sha
 
 
+#: Opciones fijas de la propiedad «Entrenó» en la base Corridas. No se crean otras.
+TRAINERS = frozenset({"Rodrigo", "Franco"})
+
+
 def trained_by() -> str:
-    """Quién entrenó: `IAQ_TRAINED_BY`, si no `git config user.name`, si no el usuario del SO."""
-    return os.environ.get("IAQ_TRAINED_BY") or _git("config", "user.name") or getpass.getuser()
+    """Quién entrenó, tomado de `IAQ_TRAINED_BY` y validado contra las opciones de Notion."""
+    raw = os.environ.get("IAQ_TRAINED_BY", "").strip()
+    if raw not in TRAINERS:
+        raise RuntimeError(
+            "exporta IAQ_TRAINED_BY=Rodrigo o IAQ_TRAINED_BY=Franco antes de entrenar "
+            f"(valor actual: {raw!r})"
+        )
+    return raw
 
 
 def now_iso() -> str:

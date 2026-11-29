@@ -1,9 +1,13 @@
-# STUB: diseño en src/iaq/models/chronos.py. Zero-shot: no se entrena.
+# Zero-shot. future_covariates true es solo ablación. standardize se elige con val (2 trials).
 name: chronos
 seeds: [0]
-implemented: false
+implemented: true
 params:
-  model_id: amazon/chronos-2
+  target_mode: level
   device: cpu
-  use_covariates: true
-  synthetic_freq: s       # índice temporal regular sintético por tramo
+  n_trials: 2
+  standardize: false
+  future_covariates: false
+  model_id: amazon/chronos-2
+  batch_size: 256
+  synthetic_freq: s

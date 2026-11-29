@@ -107,6 +107,7 @@ def make_figures(conc: pd.DataFrame, risk: pd.DataFrame, out_dir: Path) -> list[
     paths = [
         metric_by_horizon(conc, "mae", out_dir / "mae_by_horizon.png"),
         metric_by_horizon(conc, "r2", out_dir / "r2_by_horizon.png"),
+        metric_by_horizon(conc, "skill", out_dir / "skill_by_horizon.png"),
     ]
     for model in sorted(risk["model"].unique()):
         paths.append(risk_confusion(risk, model, out_dir / f"risk_confusion_{model}.png"))

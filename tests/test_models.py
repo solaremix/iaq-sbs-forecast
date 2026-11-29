@@ -35,21 +35,6 @@ def test_registry_and_configs():
         get_model_class("nope")
 
 
-@pytest.mark.parametrize("name", ["lightgbm", "sigkan", "gnn", "chronos"])
-def test_stubs_raise_and_document_design(name, synthetic_raw, cfg):
-    cls = get_model_class(name)
-    assert cls.__module__.endswith(name)
-    import importlib
-
-    assert len(importlib.import_module(cls.__module__).__doc__) > 200
-    model = cls(ModelConfig(name=name), seed=0)
-    prep = prepare_data(synthetic_raw, cfg)
-    with pytest.raises(NotImplementedError):
-        model.fit(prep.window_set(1, "train"), prep.window_set(1, "val"))
-    with pytest.raises(NotImplementedError):
-        model.predict(prep.window_set(1, "val"))
-
-
 def test_fusion_stubs_raise():
     for cls in (WeightedAverageFusion, RidgeStackingFusion, KANGateFusion):
         with pytest.raises(NotImplementedError):

@@ -1,6 +1,16 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
+
+# SigKAN importa Keras. Sin esto, Keras pide TensorFlow, que no es dependencia.
+os.environ.setdefault("KERAS_BACKEND", "torch")
+os.environ.setdefault("KERAS_TORCH_DEVICE", "cpu")
+# LightGBM y PyTorch traen cada uno su OpenMP. En macOS, entrenar los dos en el
+# mismo proceso aborta si OpenMP queda con varios hilos. El CLI entrena un modelo
+# por proceso, así que esto solo afecta a pytest.
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import numpy as np
 import pandas as pd

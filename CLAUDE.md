@@ -103,10 +103,24 @@ usar `ForecastModel._to_long` o `results.to_frame`.
 
 | Módulo | Estado | Diseño |
 |---|---|---|
-| `models/lightgbm.py` | stub | rezagos + estadísticos de ventana; un modelo por objetivo y horizonte |
-| `models/sigkan.py` | stub | `sigkan` (Keras 3, backend torch), firma de nivel 2 |
-| `models/gnn.py` | stub | PyG, 10 nodos = variables, GAT, grafo aprendido o por correlación en train |
-| `models/chronos.py` | stub | `Chronos2Pipeline` zero-shot con covariables, índice sintético por tramo |
-| `fusion.py` + `iaq fuse` | stub | promedio ponderado, stacking ridge, compuerta mini-KAN (`pykan`) ajustada en val |
+| `models/lightgbm.py` | implementado | rezagos + estadísticos; uno por objetivo; modo delta/level |
+| `models/sigkan.py` | implementado | `SigKAN(unit, sig_level=2)` + Flatten + Dense(4), backend torch |
+| `models/gnn.py` | implementado | GAT, grafo aprendido; la corre Franco en su M4 (`scripts/franco_gnn.sh`) |
+| `models/chronos.py` | implementado | `Chronos2Pipeline` zero-shot, mediana en t + h, semilla 0 |
+| `fusion.py` + `iaq fuse` | stub | Fase 2. Compuerta = mini-KAN propia (no pykan), ajustada en val |
 
-Fuera de alcance hasta nuevo aviso: tuning (Optuna) y redacción del artículo.
+## Tuning (`iaq tune`)
+
+Entra en el protocolo. Optuna, TPE con semilla 0, objetivo = MAE estandarizado medio en val.
+SigKAN y GNN: solo h = 10, 20 trials, `TPESampler(n_startup_trials=5)`, `MedianPruner`,
+tope 40 épocas y paciencia 8. Esos hiperparámetros se reutilizan en h = 1 y h = 30.
+LightGBM: 30 trials en cada horizonte (1, 10 y 30). Chronos: 2 trials (estandarizar o no).
+El CSV va a `results/tuning/{modelo}_h{h}.csv`; la base SQLite no se versiona. Los
+hiperparámetros ganadores se congelan en el YAML y se commitean antes de las semillas 1–4.
+El test no entra en el objetivo. Si un modelo proyecta más de unas 2 horas, se baja el
+presupuesto en vez de dejarlo correr. Las redes reportadas corren en CPU.
+
+`target_mode: delta` (default) predice Δ estandarizado y reconstruye ŷ = inversa(z(t) + Δ̂).
+`level` predice z(t + h). Se elige con val. Chronos-2 queda en `level` porque es zero-shot.
+
+Fuera de alcance hasta nuevo aviso: redacción del artículo.

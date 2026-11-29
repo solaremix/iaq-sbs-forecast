@@ -19,6 +19,8 @@ from typing import Any
 import pandas as pd
 from dotenv import load_dotenv
 
+from iaq.utils import TRAINERS
+
 COLUMNS = (
     "Corrida",
     "Modelo",
@@ -41,6 +43,38 @@ def run_title(model: str, target: str, horizon: int, seed: int) -> str:
     return f"{model} · {target} · h{horizon} · s{seed}"
 
 
+#: Nombre interno → opción fija de la propiedad «Modelo». Las variantes fusion_* comparten opción.
+MODEL_OPTIONS = {
+    "persistence": "Persistencia",
+    "lightgbm": "LightGBM",
+    "sigkan": "SigKAN",
+    "gnn": "GNN",
+    "chronos": "Chronos-2",
+}
+FUSION_OPTION = "Fusión"
+
+
+def map_model(name: str) -> str:
+    """Traduce el nombre interno a una opción existente. Rechaza lo que no esté en la lista."""
+    if name in MODEL_OPTIONS:
+        return MODEL_OPTIONS[name]
+    if name == "fusion" or name.startswith("fusion_"):
+        return FUSION_OPTION
+    known = ", ".join([*MODEL_OPTIONS, "fusion_*"])
+    raise ValueError(f"modelo {name!r} no tiene opción en Notion; válidos: {known}")
+
+
+def map_trainer(value: Any) -> str:
+    """Acepta solo Rodrigo o Franco. El valor sale de `IAQ_TRAINED_BY` al entrenar."""
+    text = "" if value is None else str(value).strip()
+    if text not in TRAINERS:
+        raise ValueError(
+            f"Entrenó={text!r} no es una opción de Notion (Rodrigo, Franco). "
+            "Exporta IAQ_TRAINED_BY=Rodrigo o IAQ_TRAINED_BY=Franco antes de entrenar."
+        )
+    return text
+
+
 def build_rows(
     conc: pd.DataFrame,
     risk: pd.DataFrame,
@@ -58,7 +92,7 @@ def build_rows(
         rows.append(
             {
                 "Corrida": run_title(rec.model, rec.target, rec.horizon, rec.seed),
-                "Modelo": rec.model,
+                "Modelo": map_model(rec.model),
                 "Contaminante": rec.target,
                 "Horizonte": int(rec.horizon),
                 "Semilla": int(rec.seed),
@@ -68,7 +102,7 @@ def build_rows(
                 "Skill": rec.skill,
                 "Macro-F1 riesgo": None if rk is None else float(rk["macro_f1"]),
                 "Recall Alto/Muy alto": None if rk is None else float(rk["high_recall"]),
-                "Entrenó": meta.get("trained_by"),
+                "Entrenó": map_trainer(meta.get("trained_by")),
                 "Commit": meta.get("commit"),
                 "Fecha": meta.get("created_at"),
             }
@@ -104,6 +138,18 @@ def format_property(prop_type: str, value: Any) -> dict[str, Any] | None:
             return None
 
 
+def _reject_unknown_option(prop: dict[str, Any], name: str, value: Any) -> None:
+    """No envía un select con un nombre que Notion no tiene: la API crearía la opción."""
+    if prop.get("type") != "select" or value is None:
+        return
+    options = (prop.get("select") or {}).get("options") or []
+    allowed = {opt["name"] for opt in options}
+    if allowed and str(value) not in allowed:
+        raise ValueError(
+            f"{name}={value!r} no está entre las opciones de Notion: {sorted(allowed)}"
+        )
+
+
 def credentials(env_file: Path = Path(".env")) -> tuple[str, str] | None:
     if not env_file.exists():
         return None
@@ -126,7 +172,8 @@ def publish(rows: list[dict[str, Any]], token: str, database_id: str, client=Non
     if not sources:
         raise RuntimeError("la base de Notion no tiene data sources accesibles")
     ds_id = sources[0]["id"]
-    schema = {k: v["type"] for k, v in client.data_sources.retrieve(ds_id)["properties"].items()}
+    properties = client.data_sources.retrieve(ds_id)["properties"]
+    schema = {k: v["type"] for k, v in properties.items()}
     title_prop = next((k for k, t in schema.items() if t == "title"), None)
     if title_prop is None:
         raise RuntimeError("la base de Notion no tiene propiedad de título")
@@ -148,6 +195,7 @@ def publish(rows: list[dict[str, Any]], token: str, database_id: str, client=Non
         for name, value in row.items():
             if name not in schema:
                 continue
+            _reject_unknown_option(properties[name], name, value)
             payload = format_property(schema[name], value)
             if payload is not None:
                 props[name] = payload

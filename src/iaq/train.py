@@ -30,20 +30,35 @@ def train_one(
     allowed = model_seeds(model_cfg, data_cfg)
     if seed not in allowed:
         raise ValueError(f"{model_name}: semilla {seed} no está en {allowed}")
+    who = trained_by()
     set_seed(seed)
     model = get_model_class(model_name)(model_cfg, seed=seed)
-    start = time.perf_counter()
+    started = time.perf_counter()
     model.fit(prepared.window_set(horizon, "train"), prepared.window_set(horizon, "val"))
+    fit_seconds = time.perf_counter() - started
+    started = time.perf_counter()
     preds = model.predict(prepared.window_set(horizon, ("val", "test")))
+    predict_seconds = time.perf_counter() - started
     metadata = {
         "model": model_name,
         "horizon": horizon,
         "seed": seed,
-        "trained_by": trained_by(),
+        "trained_by": who,
         "commit": git_commit(),
         "created_at": now_iso(),
-        "fit_predict_seconds": round(time.perf_counter() - start, 3),
+        "fit_seconds": round(fit_seconds, 3),
+        "predict_seconds": round(predict_seconds, 3),
+        "fit_predict_seconds": round(fit_seconds + predict_seconds, 3),
+        "n_parameters": getattr(model, "n_parameters", None),
+        "n_parameters_unit": getattr(model, "n_parameters_unit", None),
+        "device": getattr(model, "device", None),
+        "target_mode": model_cfg.params.get("target_mode"),
+        "library_versions": getattr(model, "library_versions", {}),
+        "determinism_note": getattr(model, "determinism_note", None),
         "data_fingerprint": data_cfg.fingerprint(),
         "params": model_cfg.params,
     }
+    extra = getattr(model, "extra_metadata", None)
+    if extra:
+        metadata.update(extra)
     return write_predictions(preds, data_cfg.path("predictions"), metadata)
