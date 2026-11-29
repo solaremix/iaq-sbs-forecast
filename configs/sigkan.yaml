@@ -14,7 +14,7 @@ params:
   keras_backend: torch
   signature_level: 2
   units: 16
-  dropout: 0.1
+  dropout: 0.0
   epochs: 40
   batch_size: 256
   learning_rate: 0.001

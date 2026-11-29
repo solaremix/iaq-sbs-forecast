@@ -1,5 +1,7 @@
 """Protocolo delta/level, sin abrir el test."""
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import yaml
@@ -110,6 +112,19 @@ def test_freeze_keeps_comments_and_stores_each_horizon(tmp_path):
     frozen = shared.read_text(encoding="utf-8")
     assert frozen.startswith("# se conserva")
     assert "units: 8" in frozen and "learning_rate: 0.0003" in frozen
+
+
+def test_materialize_keeps_flow_lists(tmp_path):
+    from iaq.config import load_model_config
+    from iaq.hparams import materialize
+
+    dest = materialize(Path("configs"), "lightgbm", 1, tmp_path)
+    text = (dest / "lightgbm.yaml").read_text(encoding="utf-8")
+    assert "lags: [1, 2, 3, 5, 10, 20, 30]" in text
+    cfg = load_model_config("lightgbm", dest)
+    assert cfg.params["num_leaves"] == 63
+    assert cfg.params["lags"] == [1, 2, 3, 5, 10, 20, 30]
+    assert "frozen_by_horizon" not in cfg.params
 
 
 def test_trials_remaining_stops_at_the_target():

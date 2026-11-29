@@ -86,11 +86,14 @@ def freeze_params(path: Path, best: dict[str, Any], horizon: int, *, reuse_for_a
 def materialize(configs_dir: Path, model: str, horizon: int, dest: Path) -> Path:
     """Copia el YAML con los params de ese horizonte ya resueltos, sin el bloque."""
     source = configs_dir / f"{model}.yaml"
-    params = resolve_params(load_model_config(model, configs_dir).params, horizon)
+    raw = load_model_config(model, configs_dir).params
+    resolve_params(raw, horizon)
+    by_horizon = raw.get("frozen_by_horizon") or {}
+    override = by_horizon.get(horizon, by_horizon.get(str(horizon))) or {}
     text = _strip_block(source.read_text(encoding="utf-8"))
-    for key, value in params.items():
-        if re.search(rf"^  {re.escape(key)}: ", text, flags=re.M):
-            text = _replace_top(text, key, value)
+    # Solo las claves del trial. Reescribir una lista (lags) la parte en varias líneas.
+    for key, value in override.items():
+        text = _replace_top(text, key, value)
     dest.mkdir(parents=True, exist_ok=True)
     (dest / source.name).write_text(text, encoding="utf-8")
     return dest
