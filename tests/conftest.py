@@ -22,6 +22,21 @@ from iaq.config import DataConfig, PathsConfig
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DATASET = ROOT / "data" / "raw" / "dataset.csv"
 
+#: Variables de la máquina (vienen de .env) que no deben cambiar el resultado de un test.
+MACHINE_ENV = (
+    "IAQ_TRAINED_BY",
+    "IAQ_ALLOWED_MODELS",
+    "IAQ_PREDICTIONS_REPO",
+    "NOTION_TOKEN",
+    "NOTION_RUNS_DATABASE_ID",
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_machine_env(monkeypatch):
+    for name in MACHINE_ENV:
+        monkeypatch.delenv(name, raising=False)
+
 
 def make_raw(segment_lengths: list[int], seed: int = 0) -> pd.DataFrame:
     """Dataset sintético con tramos de las longitudes dadas (contexto distinto por tramo)."""

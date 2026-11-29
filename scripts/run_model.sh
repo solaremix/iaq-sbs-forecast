@@ -47,13 +47,13 @@ fi
 
 bash scripts/predictions.sh pull
 uv sync --all-groups
+uv run pytest -m "not data"
 uv run iaq prepare
 
 if uv run python -c "import sys; from iaq.models import get_model_class; sys.exit(0 if hasattr(get_model_class('$model'), 'suggest') else 1)"; then
   uv run iaq tune --model "$model" --all --freeze
 fi
 uv run iaq train --model "$model" --all --skip-existing
-uv run pytest -m "not data"
 
 uv run python - "$model" <<'PY'
 import sys
