@@ -91,7 +91,10 @@ usar `ForecastModel._to_long` o `results.to_frame`.
   `models`: **no importar torch/keras/chronos/lightgbm a nivel de módulo**, solo dentro de
   `fit`/`predict`.
 - Configs con pydantic (`extra="forbid"`). Un `configs/{modelo}.yaml` por modelo.
-- Conventional Commits, commits pequeños. `results/` se versiona; `data/` y `.env`, nunca.
+- Conventional Commits, commits pequeños. `data/` y `.env` nunca se versionan.
+- `results/` se versiona salvo `results/predictions/`: las predicciones incluyen `y_true`, que
+  son valores del dataset (no público). Viven en un repo privado aparte, clonado en esa
+  carpeta y manejado con `scripts/predictions.sh` (`IAQ_PREDICTIONS_REPO` en `.env`).
 - Textos de usuario y docstrings en español; identificadores en inglés.
 - Dependencias: `jax` está en `models` porque `keras_sig` (dependencia de `sigkan`) lo importa
   sin declararlo. LightGBM en macOS requiere `brew install libomp`.

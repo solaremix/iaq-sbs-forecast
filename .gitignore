@@ -14,6 +14,9 @@ htmlcov/
 # Artefactos de modelos
 checkpoints/
 results/tuning/*.db
+
+# Las predicciones contienen valores del dataset: van en un repo privado aparte.
+results/predictions/
 *.pt
 *.ckpt
 *.keras

@@ -34,6 +34,7 @@ cp .env.example .env          # y completa IAQ_TRAINED_BY
 |---|---|
 | `IAQ_TRAINED_BY` | Quién entrena. Queda en los metadatos de cada corrida. Obligatoria para `train` y `tune`. |
 | `IAQ_ALLOWED_MODELS` | Opcional. Modelos permitidos en esta máquina, separados por comas. |
+| `IAQ_PREDICTIONS_REPO` | Repo privado (`dueño/repo`) donde se guardan las predicciones. |
 | `NOTION_TOKEN`, `NOTION_RUNS_DATABASE_ID` | Opcionales. Solo para `iaq evaluate --notion`. |
 
 `.env` no se versiona. Las variables ya exportadas en la terminal tienen prioridad.
@@ -50,6 +51,7 @@ uv run iaq prepare                                 # tramos, split, ventanas y e
 uv run iaq tune --model sigkan --all --freeze      # Optuna sobre validación; congela el YAML
 uv run iaq train --model sigkan --all              # todas las semillas y horizontes
 uv run iaq train --model lightgbm --horizon 10 --seed 0
+bash scripts/predictions.sh pull                   # baja las predicciones de todos los modelos
 uv run iaq evaluate                                # tablas → results/tables/, figuras → results/figures/
 uv run iaq evaluate --notion                       # además publica en Notion (requiere .env)
 ```
@@ -62,7 +64,8 @@ Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn` y `chronos`. Cada uno tiene 
 
 `scripts/run_model.sh` deja un modelo listo de punta a punta: verifica el entorno, prepara
 los datos, tunea (si el modelo tiene espacio de búsqueda), entrena todas las semillas, corre
-los tests, valida los Parquets y abre un PR desde la rama `results/<modelo>`.
+los tests, valida los Parquets, los sube al repo privado de predicciones y abre un PR con la
+config y el tuning desde la rama `results/<modelo>`.
 
 ```bash
 bash scripts/run_model.sh gnn
@@ -115,6 +118,12 @@ validado con pandera al escribir y al leer:
 | `y_true` | valor real en t + h (escala original) |
 | `y_pred` | pronóstico de t + h (escala original) |
 
+Las predicciones incluyen `y_true`, es decir, valores del dataset, que no es público. Por eso
+`results/predictions/` no se versiona en este repo: es un clon del repo privado indicado en
+`IAQ_PREDICTIONS_REPO` y se sincroniza con `scripts/predictions.sh pull` y
+`scripts/predictions.sh push <modelo>`. Sí se versionan el tuning, las tablas y las figuras,
+que solo contienen métricas agregadas.
+
 Los metadatos de cada corrida (quién entrenó, commit, fecha, dispositivo, tiempos,
 parámetros) van dentro del Parquet. `iaq evaluate` escribe en `results/tables/` métricas de
 concentración (MAE, RMSE, R², skill frente a persistencia y MAE de CO2 sobre el piso del
@@ -126,7 +135,7 @@ figuras base. El tuning deja sus trials en `results/tuning/`.
 
 ```
 configs/            data.yaml, notion.yaml y un YAML por modelo (validados con pydantic)
-scripts/            run_model.sh
+scripts/            run_model.sh (modelo completo) y predictions.sh (repo privado de predicciones)
 src/iaq/
   columns.py        roles de las columnas
   config.py         configuración
@@ -140,7 +149,7 @@ src/iaq/
   fusion.py         fusión de expertos (pendiente)
   train.py, evaluate.py, figures.py, notion.py, cli.py
 tests/              unitarios con datos sintéticos e integración con el dataset (@pytest.mark.data)
-results/            predicciones, tuning, tablas y figuras
+results/            tuning, tablas y figuras (predictions/ es un clon privado, ignorado)
 ```
 
 ## Desarrollo

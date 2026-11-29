@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tunea (si el modelo tiene espacio de búsqueda), entrena todas las semillas y abre un PR
-# con los resultados. Uso: bash scripts/run_model.sh <modelo>. Es reanudable.
+# Tunea (si el modelo tiene espacio de búsqueda), entrena todas las semillas, sube las
+# predicciones al repo privado y abre un PR con la config y el tuning.
+# Uso: bash scripts/run_model.sh <modelo>. Es reanudable.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,13 +38,14 @@ if [[ "$branch" != "main" && "$branch" != "$branch_name" ]]; then
   fail "estás en la rama '$branch'; cambia a main con «git switch main»."
 fi
 
-allowed="^(configs/$model\.yaml|results/tuning/${model}_h[0-9]+\.csv|results/predictions/$model(/.*)?)$"
+allowed="^(configs/$model\.yaml|results/tuning/${model}_h[0-9]+\.csv)$"
 dirty=$(git status --porcelain | awk '{print $NF}' | grep -vE "$allowed" || true)
 [[ -z "$dirty" ]] || fail "hay cambios locales ajenos a $model:"$'\n'"$dirty"
 if [[ "$branch" == "main" && -z "$(git status --porcelain)" ]]; then
   git pull --ff-only || fail "git pull falló."
 fi
 
+bash scripts/predictions.sh pull
 uv sync --all-groups
 uv run iaq prepare
 
@@ -81,12 +83,14 @@ else
   git switch -c "$branch_name"
 fi
 
-git add "configs/$model.yaml" "results/predictions/$model"
+bash scripts/predictions.sh push "$model"
+
+git add "configs/$model.yaml"
 git add results/tuning/"${model}"_h*.csv 2>/dev/null || true
 if git diff --cached --quiet; then
   echo "No hay cambios nuevos que commitear."
 else
-  git commit -m "chore(results): $model tuning and predictions"
+  git commit -m "chore(results): $model tuning"
 fi
 git push -u origin HEAD
 
@@ -94,7 +98,7 @@ if pr_url=$(gh pr view --json url --jq .url 2>/dev/null); then
   echo "El PR ya existe: $pr_url"
 else
   pr_url=$(gh pr create --base main --title "Resultados de $model" --body \
-    "Tuning (si aplica) y predicciones de \`$model\` generadas con \`scripts/run_model.sh\`.")
+    "Config y tuning de \`$model\` generados con \`scripts/run_model.sh\`. Las predicciones están en el repo privado de predicciones.")
 fi
 
 elapsed=$(( $(date +%s) - started ))
