@@ -7,7 +7,22 @@ authors = [
     { name = "solaremix", email = "" }
 ]
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.11.2",
+    "notion-client>=3.1.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.1",
+    "pandera>=0.36.0",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "scienceplots>=2.2.2",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.18.1",
+    "seaborn>=0.13.2",
+    "typer>=0.29.3",
+]
 
 [project.scripts]
 iaq = "iaq.cli:app"
@@ -38,4 +53,25 @@ testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
     "data: requiere data/raw/dataset.csv (se salta si falta)",
+]
+
+[dependency-groups]
+dev = [
+    "marimo>=0.26.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+models = [
+    "chronos-forecasting>=2.0",
+    # keras_sig (dependencia de sigkan) importa jax aunque el backend sea torch y no lo declara.
+    "jax>=0.12.1",
+    "keras>=3",
+    "lightgbm>=4.7.0",
+    "optuna>=5.1.0",
+    "pykan>=0.2.8",
+    "sigkan>=0.2.0",
+    "torch>=2.15.0",
+    "torch-geometric>=2.8.1",
 ]
