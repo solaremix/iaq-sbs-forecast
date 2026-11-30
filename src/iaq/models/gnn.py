@@ -6,10 +6,6 @@ arista. La ablación ``graph: correlation`` fija las aristas con |corr| ≥ umbr
 calculada solo sobre filas de train. La lectura usa los 4 nodos objetivo y una cabeza
 lineal. La pérdida es L1 estandarizada, con early stopping sobre el MAE de validación.
 
-Espacio de tuning (el grafo se queda en ``learned``): ``target_mode`` {delta, level},
-``hidden_dim`` {32, 64}, ``heads`` {2, 4}, ``num_layers`` {1, 2},
-``learning_rate`` {0.001, 0.0003}.
-
 La adyacencia aprendida (o la de correlación) queda en ``extra_metadata`` del Parquet.
 """
 
@@ -33,6 +29,28 @@ from iaq.training import (
 )
 
 N_NODES = len(INPUTS)
+
+
+def _net_from_params(params: dict, graph: str, windows: WindowSet):
+    """Misma red al entrenar y al cargar un checkpoint."""
+    hidden = int(params["hidden_dim"])
+    heads = int(params["heads"])
+    if hidden % heads != 0:
+        raise ValueError(f"hidden_dim {hidden} debe ser divisible por heads {heads}")
+    corr = train_correlation(windows.prepared)
+    src, dst, fixed_attr = _edges(graph, corr, float(params["correlation_threshold"]))
+    return _make_net(
+        windows.prepared.window_length,
+        hidden,
+        heads,
+        int(params["num_layers"]),
+        float(params["dropout"]),
+        graph,
+        src,
+        dst,
+        fixed_attr,
+        corr,
+    )
 
 
 def train_correlation(prepared: Prepared) -> np.ndarray:
@@ -148,31 +166,20 @@ class GNNModel(ForecastModel):
 
         params = self.config.params
         mode = target_mode(params)
-        device_name = resolve_device(str(params.get("device", "auto")))
+        device_name = resolve_device(str(params["device"]))
         set_seed(self.seed)
-        hidden = int(params.get("hidden_dim", 64))
-        heads = int(params.get("heads", 4))
-        if hidden % heads != 0:
-            raise ValueError(f"hidden_dim {hidden} debe ser divisible por heads {heads}")
-        graph = str(params.get("graph", "learned"))
-        corr = train_correlation(train.prepared)
-        src, dst, fixed_attr = _edges(graph, corr, float(params.get("correlation_threshold", 0.3)))
-        length = int(train.inputs().shape[1])
-        dropout = float(params.get("dropout", 0.1))
-        n_layers = int(params.get("num_layers", 2))
+        graph = str(params["graph"])
         device = torch.device(device_name)
-        net = _make_net(
-            length, hidden, heads, n_layers, dropout, graph, src, dst, fixed_attr, corr
-        ).to(device)
-        optimizer = torch.optim.Adam(net.parameters(), lr=float(params.get("learning_rate", 1e-3)))
+        net = _net_from_params(params, graph, train).to(device)
+        optimizer = torch.optim.Adam(net.parameters(), lr=float(params["learning_rate"]))
         loss_fn = nn.L1Loss()
         x_train = np.transpose(train.inputs(), (0, 2, 1))
         y_train = training_targets(train, mode)
         x_val = np.transpose(val.inputs(), (0, 2, 1))
         y_val = training_targets(val, mode)
-        stopper = EarlyStop(int(params.get("patience", 10)))
-        epochs = int(params.get("epochs", 100))
-        batch_size = int(params.get("batch_size", 256))
+        stopper = EarlyStop(int(params["patience"]))
+        epochs = int(params["epochs"])
+        batch_size = int(params["batch_size"])
         for epoch in range(epochs):
             net.train()
             order = epoch_indices(len(x_train), self.seed, epoch, shuffle=True)
@@ -223,34 +230,16 @@ class GNNModel(ForecastModel):
         path = checkpoint_dir() / f"gnn_h{horizon}_s{self.seed}.pt"
         saved = torch.load(path, map_location="cpu", weights_only=False)
         params = resolve_params(self.config.params, horizon)
-        hidden = int(params.get("hidden_dim", 64))
-        heads = int(params.get("heads", 4))
-        if hidden % heads != 0:
-            raise ValueError(f"hidden_dim {hidden} debe ser divisible por heads {heads}")
-        graph = str(saved.get("graph", params.get("graph", "learned")))
-        corr = train_correlation(windows.prepared)
-        src, dst, fixed_attr = _edges(graph, corr, float(params.get("correlation_threshold", 0.3)))
-        length = int(windows.inputs().shape[1])
-        net = _make_net(
-            length,
-            hidden,
-            heads,
-            int(params.get("num_layers", 2)),
-            float(params.get("dropout", 0.1)),
-            graph,
-            src,
-            dst,
-            fixed_attr,
-            corr,
-        )
+        graph = str(saved.get("graph", params["graph"]))
+        net = _net_from_params(params, graph, windows)
         net.load_state_dict(saved["state_dict"])
-        device_name = resolve_device(str(params.get("device", "auto")))
+        device_name = resolve_device(str(params["device"]))
         net.to(torch.device(device_name))
         net.eval()
         self.net_ = net
         self.mode_ = target_mode(params)
         self.device = device_name
-        self.batch_size_ = int(params.get("batch_size", 256))
+        self.batch_size_ = int(params["batch_size"])
         self.n_parameters = int(sum(p.numel() for p in net.parameters() if p.requires_grad))
         self.n_parameters_unit = "weights"
         self.library_versions = {"torch": torch.__version__}

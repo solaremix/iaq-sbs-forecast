@@ -11,7 +11,7 @@ contexto del tramo (constante) en t + 1 … t + h y queda como ablación.
 
 ``target_mode`` se fija en ``level``: el modelo pronostica la serie que se le da y no
 se entrena un residuo. ``standardize: true`` pasa la ventana por el escalador de train
-y desescala la mediana; es la única elección que se tunear (2 trials).
+y desescala la mediana; es la única elección que se tunea (2 trials).
 """
 
 from __future__ import annotations
@@ -60,14 +60,14 @@ class ChronosModel(ForecastModel):
     def fit(self, train: WindowSet, val: WindowSet) -> None:
         del train, val
         params = self.config.params
-        if params.get("target_mode", "level") != "level":
+        if params["target_mode"] != "level":
             raise ValueError("Chronos-2 es zero-shot y solo admite target_mode=level")
-        device = resolve_device(str(params.get("device", "auto")))
+        device = resolve_device(str(params["device"]))
         if self.pipeline is None:
             from chronos import Chronos2Pipeline
 
             self.pipeline = Chronos2Pipeline.from_pretrained(
-                params.get("model_id", "amazon/chronos-2"),
+                params["model_id"],
                 device_map=device,
             )
             self.n_parameters = _count_parameters(self.pipeline)
@@ -87,11 +87,11 @@ class ChronosModel(ForecastModel):
         if self.pipeline is None:
             raise RuntimeError("Chronos no está cargado; llama fit antes de predict")
         params = self.config.params
-        standardize = bool(params.get("standardize", False))
+        standardize = bool(params["standardize"])
         values = windows.inputs(scaled=standardize)
         horizon = windows.horizon
-        future = bool(params.get("future_covariates", False))
-        batch_size = int(params.get("batch_size", 256))
+        future = bool(params["future_covariates"])
+        batch_size = int(params["batch_size"])
         target_idx = [INPUTS.index(column) for column in TARGETS]
         cov_idx = [INPUTS.index(column) for column in _COVARIATES]
         inputs = [

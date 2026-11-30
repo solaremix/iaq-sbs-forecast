@@ -5,10 +5,6 @@ escaladas: rezagos, estadísticos de la ventana y el contexto en t. ``determinis
 ``random_state=seed`` y early stopping con validación. El objetivo sigue el modo
 ``delta`` o ``level`` de `iaq.training`.
 
-Espacio de tuning (val, TPE semilla 0): ``target_mode`` {delta, level},
-``learning_rate`` {0.03, 0.05, 0.1}, ``num_leaves`` {15, 31, 63},
-``min_child_samples`` {20, 50, 100}.
-
 Requiere el grupo ``models`` y, en macOS, ``brew install libomp``.
 """
 
@@ -85,17 +81,17 @@ class LightGBMModel(ForecastModel):
         x_val = window_features(val, params["lags"], params["window_stats"])
         y_train = training_targets(train, mode)
         y_val = training_targets(val, mode)
-        rounds = int(params.get("early_stopping_rounds", 50))
+        rounds = int(params["early_stopping_rounds"])
         self.models_ = []
         scores = []
         folder = checkpoint_dir()
         for j, target in enumerate(TARGETS):
             reg = lgb.LGBMRegressor(
                 objective="regression_l1",
-                n_estimators=int(params.get("n_estimators", 1000)),
-                learning_rate=float(params.get("learning_rate", 0.05)),
-                num_leaves=int(params.get("num_leaves", 31)),
-                min_child_samples=int(params.get("min_child_samples", 20)),
+                n_estimators=int(params["n_estimators"]),
+                learning_rate=float(params["learning_rate"]),
+                num_leaves=int(params["num_leaves"]),
+                min_child_samples=int(params["min_child_samples"]),
                 random_state=self.seed,
                 deterministic=True,
                 n_jobs=1,
