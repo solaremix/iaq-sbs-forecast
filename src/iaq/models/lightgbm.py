@@ -14,6 +14,8 @@ Requiere el grupo ``models`` y, en macOS, ``brew install libomp``.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
@@ -29,6 +31,18 @@ _STATS = {
     "max": lambda x: x.max(axis=1),
     "last_minus_first": lambda x: x[:, -1, :] - x[:, 0, :],
 }
+
+
+class _SavedBooster:
+    """Booster de LightGBM con el mismo ``predict`` que el regresor de sklearn."""
+
+    def __init__(self, path: Path) -> None:
+        import lightgbm as lgb
+
+        self._booster = lgb.Booster(model_file=str(path))
+
+    def predict(self, features: np.ndarray) -> np.ndarray:
+        return self._booster.predict(features)
 
 
 def window_features(windows: WindowSet, lags: list[int], stats: list[str]) -> np.ndarray:
@@ -109,6 +123,23 @@ class LightGBMModel(ForecastModel):
         self.n_parameters_unit = "trees"
         self.device = "cpu"
         self.library_versions = {"lightgbm": lgb.__version__}
+
+    def load_checkpoint(self, horizon: int) -> None:
+        """Carga los boosters ya entrenados. No vuelve a ajustar."""
+        from iaq.hparams import resolve_params
+
+        params = resolve_params(self.config.params, horizon)
+        self.config = self.config.model_copy(update={"params": params})
+        self.mode_ = target_mode(params)
+        folder = checkpoint_dir()
+        loaded = []
+        for target in TARGETS:
+            path = folder / f"lightgbm_h{horizon}_s{self.seed}_{target}.txt"
+            if not path.exists():
+                raise FileNotFoundError(f"no hay checkpoint {path.name}; no se reentrena")
+            loaded.append(_SavedBooster(path))
+        self.models_ = loaded
+        self.device = "cpu"
 
     def predict_array(self, windows: WindowSet) -> np.ndarray:
         params = self.config.params

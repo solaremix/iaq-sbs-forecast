@@ -54,6 +54,7 @@ uv run iaq train --model lightgbm --horizon 10 --seed 0
 bash scripts/predictions.sh pull                   # baja las predicciones de todos los modelos
 uv run iaq fuse --all-methods --all --allow-missing   # sin GNN hace falta --allow-missing
 uv run iaq complement                              # complementariedad; suma la GNN si ya está
+uv run iaq robustness                             # falla de sensor en test; no reentrena
 uv run iaq evaluate                                # tablas → results/tables/, figuras → results/figures/
 uv run iaq evaluate --notion                       # además publica en Notion (requiere .env)
 ```

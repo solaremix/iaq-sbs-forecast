@@ -1,4 +1,4 @@
-"""CLI `iaq`: prepare, train, evaluate, fuse, complement."""
+"""CLI `iaq`: prepare, train, evaluate, fuse, complement, robustness."""
 
 from __future__ import annotations
 
@@ -298,6 +298,52 @@ def complement(config: ConfigOpt = DEFAULT_DATA_CONFIG) -> None:
         prepared = load_prepared(cfg)
         paths = run_complement(cfg, prepared)
     except (FileNotFoundError, ValueError) as exc:
+        _fail(str(exc))
+    for path in paths:
+        typer.echo(f"→ {path.relative_to(cfg.root)}")
+
+
+@app.command()
+def robustness(
+    only: Annotated[
+        str | None,
+        typer.Option("--only", help="Un modelo. Sin esto, cada uno corre en su proceso."),
+    ] = None,
+    config: ConfigOpt = DEFAULT_DATA_CONFIG,
+) -> None:
+    """Falla de un sensor en test, sin reentrenar. No entra en evaluate ni en Notion."""
+    import subprocess
+    import sys
+
+    from iaq.data import load_prepared
+    from iaq.robustness import RUNS, run_inference, write_robustness_report
+
+    cfg = load_data_config(config)
+    try:
+        prepared = load_prepared(cfg)
+        if only is None:
+            env = os.environ.copy()
+            env["OMP_NUM_THREADS"] = "1"
+            env["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+            for name in RUNS:
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "iaq.cli",
+                        "robustness",
+                        "--only",
+                        name,
+                        "--config",
+                        str(config),
+                    ],
+                    check=True,
+                    env=env,
+                )
+            paths = write_robustness_report(cfg, prepared)
+        else:
+            paths = run_inference(cfg, prepared, only, config.resolve().parent)
+    except (FileNotFoundError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         _fail(str(exc))
     for path in paths:
         typer.echo(f"→ {path.relative_to(cfg.root)}")

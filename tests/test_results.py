@@ -84,6 +84,18 @@ def test_read_detects_path_mismatch(tmp_path):
         read_predictions(wrong)
 
 
+def test_robustness_folder_is_ignored(tmp_path):
+    write_predictions(_frame(), tmp_path)
+    hidden = _frame(model="robustness")
+    write_predictions(hidden, tmp_path)
+    nested = tmp_path / "robustness" / "persistence"
+    write_predictions(_frame(), nested)
+    found = list_prediction_files(tmp_path)
+    assert [path.parent.name for path in found] == ["persistence"]
+    loaded = read_all_predictions(tmp_path)
+    assert set(loaded["model"]) == {"persistence"}
+
+
 def test_read_all_empty(tmp_path):
     with pytest.raises(FileNotFoundError):
         read_all_predictions(tmp_path)

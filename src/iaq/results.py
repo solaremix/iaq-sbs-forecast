@@ -139,10 +139,15 @@ _FILE_RE = re.compile(r"^h(\d+)_s(\d+)\.parquet$")
 
 
 def list_prediction_files(root: Path, model: str | None = None) -> list[Path]:
+    """Parquets de pronóstico. ``robustness/`` no entra: evaluate, DM y Notion lo ignoran."""
     if not root.exists():
         return []
     pattern = f"{model}/h*_s*.parquet" if model else "*/h*_s*.parquet"
-    return sorted(p for p in root.glob(pattern) if _FILE_RE.match(p.name))
+    return sorted(
+        path
+        for path in root.glob(pattern)
+        if _FILE_RE.match(path.name) and "robustness" not in path.parts
+    )
 
 
 def read_predictions(path: Path) -> pd.DataFrame:
