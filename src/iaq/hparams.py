@@ -42,25 +42,25 @@ def _replace_top(text: str, key: str, value: Any) -> str:
 
 
 def _strip_block(text: str) -> str:
-    pattern = rf"\n?{_re(_BLOCK_START)}\n.*?{_re(_BLOCK_END)}\n?"
+    pattern = rf"\n?{re.escape(_BLOCK_START)}\n.*?{re.escape(_BLOCK_END)}\n?"
     return re.sub(pattern, "\n", text, count=1, flags=re.S)
 
 
-def _re(literal: str) -> str:
-    return re.escape(literal)
+def _override(params: dict[str, Any], horizon: int) -> dict[str, Any]:
+    """Lo congelado para ese horizonte; vacío si el modelo no tiene bloque por horizonte."""
+    by_horizon = params.get("frozen_by_horizon") or {}
+    if not by_horizon:
+        return {}
+    override = by_horizon.get(horizon, by_horizon.get(str(horizon)))
+    if override is None:
+        raise ValueError(f"frozen_by_horizon no incluye el horizonte {horizon}")
+    return override
 
 
 def resolve_params(params: dict[str, Any], horizon: int) -> dict[str, Any]:
     """Params efectivos de un horizonte. Sin bloque congelado, devuelve el resto."""
     chosen = {key: value for key, value in params.items() if key != "frozen_by_horizon"}
-    by_horizon = params.get("frozen_by_horizon") or {}
-    if not by_horizon:
-        return chosen
-    override = by_horizon.get(horizon, by_horizon.get(str(horizon)))
-    if override is None:
-        raise ValueError(f"frozen_by_horizon no incluye el horizonte {horizon}")
-    chosen.update(override)
-    return chosen
+    return chosen | _override(params, horizon)
 
 
 def freeze_params(
@@ -73,8 +73,8 @@ def freeze_params(
 ) -> None:
     """Escribe el mejor trial. ``reuse_for_all`` lo deja en la raíz del YAML.
 
-    ``also_horizons`` copia el mismo trial a horizontes que no se tunean (h = 1
-    reutiliza el de h = 10). Así el bloque cubre todos los horizontes de entrenamiento.
+    ``also_horizons`` copia el mismo trial a horizontes que no se tunean. Así el bloque
+    cubre todos los horizontes de entrenamiento.
     """
     text = path.read_text(encoding="utf-8")
     if reuse_for_all:
@@ -99,10 +99,7 @@ def freeze_params(
 def materialize(configs_dir: Path, model: str, horizon: int, dest: Path) -> Path:
     """Copia el YAML con los params de ese horizonte ya resueltos, sin el bloque."""
     source = configs_dir / f"{model}.yaml"
-    raw = load_model_config(model, configs_dir).params
-    resolve_params(raw, horizon)
-    by_horizon = raw.get("frozen_by_horizon") or {}
-    override = by_horizon.get(horizon, by_horizon.get(str(horizon))) or {}
+    override = _override(load_model_config(model, configs_dir).params, horizon)
     text = _strip_block(source.read_text(encoding="utf-8"))
     # Solo las claves del trial. Reescribir una lista (lags) la parte en varias líneas.
     for key, value in override.items():

@@ -1,11 +1,10 @@
 """Tuning con Optuna sobre validación. El test no se abre.
 
-El objetivo es el MAE estandarizado medio de los 4 contaminantes en val. TPE con
-semilla 0. SigKAN y GNN usan ``n_startup_trials`` 5 y ``MedianPruner``, y se tunean
-en h = 10 y h = 30. Los de h = 10 se reutilizan en h = 1. LightGBM se tunea en los
-tres horizontes. ``n_trials`` es el total del estudio: si ya existe, solo corre lo
-que falta. ``--freeze`` escribe el mejor trial en el YAML. El CSV se versiona; la
-base SQLite, no.
+El objetivo es el MAE estandarizado medio de los 4 contaminantes en val, con TPE de
+semilla 0. Horizontes, trials, sampler y pruner salen del YAML de cada modelo. Un
+horizonte que no se tunea toma lo del primero que sí. ``n_trials`` es el total del
+estudio: si ya existe, solo corre lo que falta. ``--freeze`` escribe el mejor trial en
+el YAML. El CSV se versiona; la base SQLite, no.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ def tune_horizons(model_cfg: ModelConfig, available: list[int] | tuple[int, ...]
 
 
 def tuning_dir(cfg: DataConfig) -> Path:
-    path = cfg.root / "results" / "tuning"
+    path = cfg.path("tuning")
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -95,8 +94,7 @@ def tune_one(
 
     def objective(trial) -> float:
         params = suggest(trial, dict(model_cfg.params))
-        threads = params.get("torch_threads")
-        set_seed(0, None if threads is None else int(threads))
+        set_seed(0, params.get("torch_threads"))
         model = get_model_class(model_name)(ModelConfig(name=model_name, params=params), seed=0)
         model.optuna_trial = trial
         try:

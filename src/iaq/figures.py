@@ -16,11 +16,13 @@ import scienceplots  # noqa: F401  (registra los estilos "science")
 import seaborn as sns
 
 from iaq.columns import TARGETS
-from iaq.results import experts_complete
+from iaq.results import experts_complete, preliminary_title
 from iaq.risk import LEVEL_NAMES
 
 STYLE = ["science", "no-latex", "grid"]
 UNITS = {"CO2": "ppm", "TVOC": "ppb", "PM2.5": "µg/m³", "PM10": "µg/m³"}
+#: Horizonte de las figuras que muestran uno solo.
+FOCUS_HORIZON = 10
 
 
 def _save(fig: plt.Figure, path: Path) -> Path:
@@ -145,10 +147,7 @@ def fusion_gain(conc: pd.DataFrame, out: Path, split: str = "test") -> Path | No
         handles, labels = axes.flat[0].get_legend_handles_labels()
         if handles:
             fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
-        title = f"Ganancia frente al mejor experto ({split})"
-        if preliminar:
-            title = f"PRELIMINAR (sin GNN) — {title}"
-        fig.suptitle(title)
+        fig.suptitle(preliminary_title(f"Ganancia frente al mejor experto ({split})", preliminar))
         fig.tight_layout()
         return _save(fig, out)
 
@@ -177,14 +176,11 @@ def fusion_gate_weights(metadata: dict, out: Path, preliminar: bool) -> Path | N
             ax.set_title(target)
             ax.set_ylabel("Peso")
         for ax in axes[1]:
-            ax.set_xlabel("People density")
+            ax.set_xlabel(density)
         handles, labels = axes.flat[0].get_legend_handles_labels()
         if handles:
             fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.08))
-        title = "Pesos de la compuerta según ocupación"
-        if preliminar:
-            title = f"PRELIMINAR (sin GNN) — {title}"
-        fig.suptitle(title)
+        fig.suptitle(preliminary_title("Pesos de la compuerta según ocupación", preliminar))
         fig.tight_layout()
         return _save(fig, out)
 

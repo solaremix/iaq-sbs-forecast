@@ -1,4 +1,4 @@
-"""CLI `iaq`: prepare, train, evaluate, fuse, complement, robustness."""
+"""CLI `iaq`: prepare, tune, train, evaluate, fuse, complement y robustness."""
 
 from __future__ import annotations
 
@@ -43,6 +43,28 @@ def _check_allowed(model: str) -> None:
         )
 
 
+def _model_config(model: str, configs_dir: Path):
+    """Config de un modelo entrenable en esta máquina; falla con un mensaje si no lo es."""
+    from iaq.models import MODELS
+
+    if model not in MODELS:
+        _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
+    _check_allowed(model)
+    model_cfg = load_model_config(model, configs_dir)
+    if not model_cfg.implemented:
+        _fail(f"{model} todavía no está implementado (stub). Ver src/iaq/models/{model}.py")
+    return model_cfg
+
+
+def _prepared(cfg):
+    from iaq.data import DataIntegrityError, load_prepared
+
+    try:
+        return load_prepared(cfg)
+    except (DataIntegrityError, FileNotFoundError) as exc:
+        _fail(str(exc))
+
+
 @app.command()
 def prepare(config: ConfigOpt = DEFAULT_DATA_CONFIG) -> None:
     """Valida el hash y construye tramos, split, ventanas y escalador en data/processed/."""
@@ -74,30 +96,20 @@ def train(
     """Entrena un modelo y escribe sus predicciones de val y test en results/predictions/."""
     import pandera.errors
 
-    from iaq.data import DataIntegrityError, load_prepared
     from iaq.hparams import materialize
-    from iaq.models import MODELS
     from iaq.results import prediction_path, read_predictions
     from iaq.train import model_seeds, train_one
 
     cfg = load_data_config(config)
     configs_dir = config.resolve().parent
-    if model not in MODELS:
-        _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
-    _check_allowed(model)
-    model_cfg = load_model_config(model, configs_dir)
-    if not model_cfg.implemented:
-        _fail(f"{model} todavía no está implementado (stub). Ver src/iaq/models/{model}.py")
+    model_cfg = _model_config(model, configs_dir)
     if all_:
         runs = [(h, s) for h in cfg.horizons for s in model_seeds(model_cfg, cfg)]
     elif horizon is None:
         _fail("indica --horizon o usa --all")
     else:
         runs = [(horizon, seed)]
-    try:
-        prepared = load_prepared(cfg)
-    except (DataIntegrityError, FileNotFoundError) as exc:
-        _fail(str(exc))
+    prepared = _prepared(cfg)
     for h, s in runs:
         if skip_existing:
             existing = prediction_path(cfg.path("predictions"), model, h, s)
@@ -140,18 +152,11 @@ def tune(
     config: ConfigOpt = DEFAULT_DATA_CONFIG,
 ) -> None:
     """Busca hiperparámetros con Optuna usando solo validación."""
-    from iaq.data import DataIntegrityError, load_prepared
-    from iaq.models import MODELS
     from iaq.tune import tune_horizons, tune_one
 
     cfg = load_data_config(config)
     configs_dir = config.resolve().parent
-    if model not in MODELS:
-        _fail(f"modelo desconocido {model!r}; disponibles: {sorted(MODELS)}")
-    _check_allowed(model)
-    model_cfg = load_model_config(model, configs_dir)
-    if not model_cfg.implemented:
-        _fail(f"{model} todavía no está implementado (stub).")
+    model_cfg = _model_config(model, configs_dir)
     if all_ and horizon is not None:
         _fail("usa --horizon o --all, no los dos")
     if all_:
@@ -163,10 +168,7 @@ def tune(
         _fail("indica --horizon o usa --all")
     else:
         horizons = [horizon]
-    try:
-        prepared = load_prepared(cfg)
-    except (DataIntegrityError, FileNotFoundError) as exc:
-        _fail(str(exc))
+    prepared = _prepared(cfg)
     for h in horizons:
         try:
             path = tune_one(model, h, cfg, prepared, configs_dir, n_trials=trials, freeze=freeze)
@@ -235,7 +237,7 @@ def fuse(
         bool, typer.Option("--all", help="Todos los horizontes y semillas de data.yaml.")
     ] = False,
     all_methods: Annotated[
-        bool, typer.Option("--all-methods", help="Los seis métodos de fusión.")
+        bool, typer.Option("--all-methods", help="Todos los métodos de fusión.")
     ] = False,
     allow_missing: Annotated[
         bool,
@@ -322,6 +324,7 @@ def robustness(
     try:
         prepared = load_prepared(cfg)
         if only is None:
+            # LightGBM y torch traen OpenMP distinto: en un mismo proceso se bloquean.
             env = os.environ.copy()
             env["OMP_NUM_THREADS"] = "1"
             env["KMP_DUPLICATE_LIB_OK"] = "TRUE"

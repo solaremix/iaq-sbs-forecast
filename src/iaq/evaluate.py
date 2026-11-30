@@ -12,7 +12,13 @@ import pandas as pd
 from iaq.config import DataConfig
 from iaq.figures import make_figures
 from iaq.metrics import concentration_metrics, dm_table, risk_frame, risk_metrics
-from iaq.results import experts_complete, list_prediction_files, read_all_predictions, read_metadata
+from iaq.results import (
+    PRELIMINARY_NOTE,
+    experts_complete,
+    list_prediction_files,
+    read_all_predictions,
+    read_metadata,
+)
 
 
 @dataclass
@@ -30,41 +36,30 @@ def _mean_std(group: pd.DataFrame, column: str) -> tuple[float, float]:
     return float(group[column].mean()), float(0.0 if pd.isna(std) else std)
 
 
-def concentration_summary(concentration: pd.DataFrame) -> pd.DataFrame:
-    """Tabla principal de test: media y desviación sobre semillas."""
-    sub = concentration[concentration["split"] == "test"]
+def _seed_summary(frame: pd.DataFrame, keys: list[str], metrics: tuple[str, ...]) -> pd.DataFrame:
+    """Media y desviación sobre semillas, solo en test."""
+    sub = frame[frame["split"] == "test"]
     rows = []
-    for (model, target, horizon), group in sub.groupby(["model", "target", "horizon"], sort=True):
-        row = {
-            "model": model,
-            "target": target,
-            "horizon": int(horizon),
-            "n_seeds": int(group["seed"].nunique()),
-        }
-        for metric in ("mae", "rmse", "r2", "skill"):
-            mean, std = _mean_std(group, metric)
-            row[f"{metric}_mean"] = mean
-            row[f"{metric}_std"] = std
+    for values, group in sub.groupby(keys, sort=True):
+        row = dict(zip(keys, values, strict=True))
+        row["horizon"] = int(row["horizon"])
+        row["n_seeds"] = int(group["seed"].nunique())
+        for metric in metrics:
+            row[f"{metric}_mean"], row[f"{metric}_std"] = _mean_std(group, metric)
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def concentration_summary(concentration: pd.DataFrame) -> pd.DataFrame:
+    """Tabla principal de test: media y desviación sobre semillas."""
+    return _seed_summary(
+        concentration, ["model", "target", "horizon"], ("mae", "rmse", "r2", "skill")
+    )
 
 
 def risk_summary(risk: pd.DataFrame) -> pd.DataFrame:
     """E5: macro-F1, precisión y recall de alto en test, media y desviación sobre semillas."""
-    sub = risk[risk["split"] == "test"]
-    rows = []
-    for (model, horizon), group in sub.groupby(["model", "horizon"], sort=True):
-        row = {
-            "model": model,
-            "horizon": int(horizon),
-            "n_seeds": int(group["seed"].nunique()),
-        }
-        for metric in ("macro_f1", "high_precision", "high_recall"):
-            mean, std = _mean_std(group, metric)
-            row[f"{metric}_mean"] = mean
-            row[f"{metric}_std"] = std
-        rows.append(row)
-    return pd.DataFrame(rows)
+    return _seed_summary(risk, ["model", "horizon"], ("macro_f1", "high_precision", "high_recall"))
 
 
 def cost_table(metadata: dict[tuple[str, int, int], dict[str, Any]]) -> pd.DataFrame:
@@ -104,7 +99,7 @@ def fusion_summary(concentration: pd.DataFrame) -> pd.DataFrame:
         for model in concentration["model"].unique()
         if model not in fusions and model != "persistence"
     ]
-    note = "" if experts_complete(concentration["model"]) else "PRELIMINAR: sin GNN"
+    note = "" if experts_complete(concentration["model"]) else PRELIMINARY_NOTE
     for model in fusions:
         sub = concentration[concentration["model"] == model]
         grouped = sub.groupby(["split", "target", "horizon"], sort=True)

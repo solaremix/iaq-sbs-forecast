@@ -5,6 +5,7 @@ paths:
   predictions: results/predictions
   tables: results/tables
   figures: results/figures
+  tuning: results/tuning
 
 # SHA-256 del dataset original. `prepare` se detiene si no coincide.
 sha256: 38e1c5b29278f368a856e34ff6a91e330e807694259dd9550f363f4a316a8f31
