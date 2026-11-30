@@ -104,12 +104,18 @@ def risk_confusion(risk: pd.DataFrame, model: str, out: Path, split: str = "test
 
 
 def fusion_gain(conc: pd.DataFrame, out: Path, split: str = "test") -> Path | None:
-    """MAE del mejor experto menos el de cada fusión. Positivo: la fusión gana."""
+    """MAE del mejor experto de la fusión menos el de cada método principal.
+
+    Positivo: la fusión gana. La referencia es SigKAN, Chronos-2 o la GNN. LightGBM y las
+    ablaciones quedan en ``fusion_summary.csv``.
+    """
     sub = conc[conc["split"] == split]
-    fusions = sorted(model for model in sub["model"].unique() if str(model).startswith("fusion_"))
-    experts = sorted(
-        model for model in sub["model"].unique() if model not in fusions and model != "persistence"
+    fusions = sorted(
+        model
+        for model in sub["model"].unique()
+        if str(model).startswith("fusion_") and "_wo_" not in model and "_plus_" not in model
     )
+    experts = sorted(model for model in ("sigkan", "chronos", "gnn") if model in set(sub["model"]))
     if not fusions or not experts:
         return None
     preliminar = "gnn" not in set(sub["model"])
@@ -138,7 +144,7 @@ def fusion_gain(conc: pd.DataFrame, out: Path, split: str = "test") -> Path | No
         handles, labels = axes.flat[0].get_legend_handles_labels()
         if handles:
             fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
-        title = "Ganancia frente al mejor experto"
+        title = f"Ganancia frente al mejor experto ({split})"
         if preliminar:
             title = f"PRELIMINAR (sin GNN) — {title}"
         fig.suptitle(title)
@@ -149,7 +155,10 @@ def fusion_gain(conc: pd.DataFrame, out: Path, split: str = "test") -> Path | No
 def fusion_gate_weights(metadata: dict, out: Path, preliminar: bool) -> Path | None:
     """Peso medio de cada experto según la ocupación, promediando el resto del contexto."""
     rows = []
-    for meta in metadata.values():
+    for key, meta in metadata.items():
+        model = key[0] if isinstance(key, tuple) else meta.get("model")
+        if model != "fusion_kan_gate":
+            continue
         rows.extend(meta.get("gate_weights") or [])
     if not rows:
         return None
@@ -192,9 +201,10 @@ def make_figures(
     ]
     for model in sorted(risk["model"].unique()):
         paths.append(risk_confusion(risk, model, out_dir / f"risk_confusion_{model}.png"))
-    gain = fusion_gain(conc, out_dir / "fusion_gain.png")
-    if gain is not None:
-        paths.append(gain)
+    for split in ("val", "test"):
+        gain = fusion_gain(conc, out_dir / f"fusion_gain_{split}.png", split)
+        if gain is not None:
+            paths.append(gain)
     if metadata is not None:
         preliminar = "gnn" not in set(conc["model"])
         weights = fusion_gate_weights(metadata, out_dir / "fusion_gate_weights.png", preliminar)
