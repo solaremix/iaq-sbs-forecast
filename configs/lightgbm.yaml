@@ -2,7 +2,9 @@
 # Espacio: target_mode {delta, level}, learning_rate {0.03, 0.05, 0.1},
 # num_leaves {15, 31, 63}, min_child_samples {20, 50, 100}.
 # `frozen_by_horizon` pisa estos valores al entrenar: cada horizonte tiene los suyos.
+# Una semilla: sin bagging ni feature_fraction el ajuste es determinista.
 name: lightgbm
+seeds: [0]
 implemented: true
 params:
   target_mode: delta

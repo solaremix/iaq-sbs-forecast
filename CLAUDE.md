@@ -118,9 +118,10 @@ usar `ForecastModel._to_long` o `results.to_frame`.
 ## Tuning (`iaq tune`)
 
 Entra en el protocolo. Optuna, TPE con semilla 0, objetivo = MAE estandarizado medio en val.
-SigKAN y GNN: solo h = 10, 20 trials, `TPESampler(n_startup_trials=5)`, `MedianPruner`,
-tope 40 épocas y paciencia 8. Esos hiperparámetros se reutilizan en h = 1 y h = 30.
-LightGBM: 30 trials en cada horizonte (1, 10 y 30). Chronos: 2 trials (estandarizar o no).
+SigKAN y GNN: h = 10 y h = 30, 20 trials cada uno, `TPESampler(n_startup_trials=5)`,
+`MedianPruner`, tope 40 épocas y paciencia 8. Los de h = 10 se reutilizan en h = 1.
+LightGBM: 30 trials en cada horizonte (1, 10 y 30) y una sola semilla: sin submuestreo
+el ajuste es determinista. Chronos: 2 trials (estandarizar o no).
 El CSV va a `results/tuning/{modelo}_h{h}.csv`; la base SQLite no se versiona. Los
 hiperparámetros ganadores se congelan en el YAML y se commitean antes de las semillas 1–4.
 El test no entra en el objetivo. Si un modelo proyecta más de unas 2 horas, se baja el

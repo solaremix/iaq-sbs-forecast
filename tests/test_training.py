@@ -88,19 +88,27 @@ def test_freeze_keeps_comments_and_stores_each_horizon(tmp_path):
     )
     freeze_params(path, {"learning_rate": 0.1, "num_leaves": 63}, 1, reuse_for_all=False)
     freeze_params(path, {"learning_rate": 0.05, "num_leaves": 15}, 10, reuse_for_all=False)
+    freeze_params(
+        path,
+        {"learning_rate": 0.1, "num_leaves": 31},
+        10,
+        reuse_for_all=False,
+        also_horizons=[1],
+    )
     text = path.read_text(encoding="utf-8")
     assert text.startswith("# comentario")
     assert text.count("frozen_by_horizon") == 1
     params = yaml.safe_load(text)["params"]
     assert params["learning_rate"] == 0.05
-    assert resolve_params(params, 1)["num_leaves"] == 63
-    assert resolve_params(params, 10)["learning_rate"] == 0.05
+    assert resolve_params(params, 1)["num_leaves"] == 31
+    assert resolve_params(params, 10)["learning_rate"] == 0.1
+    assert resolve_params(params, 10)["num_leaves"] == 31
     with pytest.raises(ValueError, match="frozen_by_horizon"):
         resolve_params(params, 30)
     dest = materialize(tmp_path, "lightgbm", 1, tmp_path / "out")
     written = (dest / "lightgbm.yaml").read_text(encoding="utf-8")
     assert "frozen_by_horizon" not in written
-    assert "num_leaves: 63" in written
+    assert "num_leaves: 31" in written
 
     shared = tmp_path / "sigkan.yaml"
     shared.write_text(
@@ -141,7 +149,7 @@ def test_tune_budget_matches_the_decision():
 
     for name in ("sigkan", "gnn"):
         model = load_model_config(name)
-        assert tune_horizons(model, (1, 10, 30)) == [10]
+        assert tune_horizons(model, (1, 10, 30)) == [10, 30]
         assert model.params["device"] == "cpu"
         assert model.params["n_trials"] == 20
         assert model.params["epochs"] == 40
@@ -151,6 +159,7 @@ def test_tune_budget_matches_the_decision():
     lightgbm = load_model_config("lightgbm")
     assert tune_horizons(lightgbm, (1, 10, 30)) == [1, 10, 30]
     assert lightgbm.params["n_trials"] == 30
+    assert lightgbm.seeds == (0,)
     assert load_model_config("chronos").params["device"] == "cpu"
     with pytest.raises(ValueError, match="tune_horizons"):
         tune_horizons(load_model_config("sigkan"), (1, 30))
