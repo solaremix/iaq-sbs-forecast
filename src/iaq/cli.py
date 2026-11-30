@@ -224,9 +224,67 @@ def evaluate(
 
 
 @app.command()
-def fuse() -> None:
-    """Fusión de expertos (no implementada todavía)."""
-    _fail("la fusión todavía no está implementada (stub). Ver src/iaq/fusion.py")
+def fuse(
+    method: Annotated[
+        str | None,
+        typer.Option("--method", help="mean, best, weighted, ridge, kan_gate o mlp_gate."),
+    ] = None,
+    horizon: Annotated[int | None, typer.Option("--horizon", "-h", help="Horizonte.")] = None,
+    seed: Annotated[int, typer.Option("--seed", "-s", help="Semilla de la fusión.")] = 0,
+    all_: Annotated[
+        bool, typer.Option("--all", help="Todos los horizontes y semillas de data.yaml.")
+    ] = False,
+    all_methods: Annotated[
+        bool, typer.Option("--all-methods", help="Los seis métodos de fusión.")
+    ] = False,
+    allow_missing: Annotated[
+        bool,
+        typer.Option(
+            "--allow-missing",
+            help="Sigue sin los expertos que no tengan predicciones (por ejemplo la GNN).",
+        ),
+    ] = False,
+    ablations: Annotated[
+        bool,
+        typer.Option("--ablations", help="Compuertas sin cada experto y con LightGBM."),
+    ] = False,
+    config: ConfigOpt = DEFAULT_DATA_CONFIG,
+) -> None:
+    """Ajusta fusiones con validación y escribe sus predicciones de val y test."""
+    from iaq.data import DataIntegrityError, load_prepared
+    from iaq.fusion import METHODS, run_fuse
+
+    cfg = load_data_config(config)
+    if all_methods:
+        methods = list(METHODS)
+    elif method is None:
+        _fail(f"indica --method o --all-methods. Métodos: {', '.join(METHODS)}")
+    else:
+        methods = [method]
+    if all_:
+        horizons = list(cfg.horizons)
+        seeds = list(cfg.seeds)
+    elif horizon is None:
+        _fail("indica --horizon o usa --all")
+    else:
+        horizons = [horizon]
+        seeds = [seed]
+    try:
+        prepared = load_prepared(cfg)
+        paths = run_fuse(
+            cfg,
+            prepared,
+            methods=methods,
+            horizons=horizons,
+            seeds=seeds,
+            allow_missing=allow_missing,
+            ablations=ablations,
+            configs_dir=config.resolve().parent,
+        )
+    except (DataIntegrityError, FileNotFoundError, ValueError, RuntimeError) as exc:
+        _fail(str(exc))
+    for path in paths:
+        typer.echo(f"→ {path.relative_to(cfg.root)}")
 
 
 if __name__ == "__main__":

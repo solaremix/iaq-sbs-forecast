@@ -103,7 +103,88 @@ def risk_confusion(risk: pd.DataFrame, model: str, out: Path, split: str = "test
         return _save(fig, out)
 
 
-def make_figures(conc: pd.DataFrame, risk: pd.DataFrame, out_dir: Path) -> list[Path]:
+def fusion_gain(conc: pd.DataFrame, out: Path, split: str = "test") -> Path | None:
+    """MAE del mejor experto menos el de cada fusión. Positivo: la fusión gana."""
+    sub = conc[conc["split"] == split]
+    fusions = sorted(model for model in sub["model"].unique() if str(model).startswith("fusion_"))
+    experts = sorted(
+        model for model in sub["model"].unique() if model not in fusions and model != "persistence"
+    )
+    if not fusions or not experts:
+        return None
+    preliminar = "gnn" not in set(sub["model"])
+    with plt.style.context(STYLE):
+        fig, axes = plt.subplots(2, 2, figsize=(7, 5), sharex=True)
+        for ax, target in zip(axes.flat, TARGETS, strict=True):
+            piece = sub[sub["target"] == target]
+            for fusion in fusions:
+                rows = []
+                for horizon, group in piece.groupby("horizon"):
+                    expert = group[group["model"].isin(experts)]
+                    fused = group[group["model"] == fusion]
+                    if expert.empty or fused.empty:
+                        continue
+                    best = float(expert.groupby("model")["mae"].mean().min())
+                    rows.append({"horizon": horizon, "gain": best - float(fused["mae"].mean())})
+                if not rows:
+                    continue
+                table = pd.DataFrame(rows)
+                ax.plot(table["horizon"], table["gain"], marker="o", label=fusion)
+            ax.axhline(0, color="black", linewidth=0.6)
+            ax.set_title(target)
+            ax.set_ylabel("Ganancia de MAE")
+        for ax in axes[1]:
+            ax.set_xlabel("Horizonte h (filas)")
+        handles, labels = axes.flat[0].get_legend_handles_labels()
+        if handles:
+            fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
+        title = "Ganancia frente al mejor experto"
+        if preliminar:
+            title = f"PRELIMINAR (sin GNN) — {title}"
+        fig.suptitle(title)
+        fig.tight_layout()
+        return _save(fig, out)
+
+
+def fusion_gate_weights(metadata: dict, out: Path, preliminar: bool) -> Path | None:
+    """Peso medio de cada experto según la ocupación, promediando el resto del contexto."""
+    rows = []
+    for meta in metadata.values():
+        rows.extend(meta.get("gate_weights") or [])
+    if not rows:
+        return None
+    table = pd.DataFrame(rows)
+    density = "People density"
+    with plt.style.context(STYLE):
+        targets = [target for target in TARGETS if target in set(table["target"])]
+        fig, axes = plt.subplots(2, 2, figsize=(7, 5), sharex=True)
+        for ax, target in zip(axes.flat, targets, strict=False):
+            piece = table[table["target"] == target]
+            for expert, group in piece.groupby("expert"):
+                curve = group.groupby(density)["weight"].mean().sort_index()
+                ax.plot(curve.index, curve.to_numpy(), marker="o", label=expert)
+            ax.set_ylim(0, 1)
+            ax.set_title(target)
+            ax.set_ylabel("Peso")
+        for ax in axes[1]:
+            ax.set_xlabel("People density")
+        handles, labels = axes.flat[0].get_legend_handles_labels()
+        if handles:
+            fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.08))
+        title = "Pesos de la compuerta según ocupación"
+        if preliminar:
+            title = f"PRELIMINAR (sin GNN) — {title}"
+        fig.suptitle(title)
+        fig.tight_layout()
+        return _save(fig, out)
+
+
+def make_figures(
+    conc: pd.DataFrame,
+    risk: pd.DataFrame,
+    out_dir: Path,
+    metadata: dict | None = None,
+) -> list[Path]:
     paths = [
         metric_by_horizon(conc, "mae", out_dir / "mae_by_horizon.png"),
         metric_by_horizon(conc, "r2", out_dir / "r2_by_horizon.png"),
@@ -111,4 +192,12 @@ def make_figures(conc: pd.DataFrame, risk: pd.DataFrame, out_dir: Path) -> list[
     ]
     for model in sorted(risk["model"].unique()):
         paths.append(risk_confusion(risk, model, out_dir / f"risk_confusion_{model}.png"))
+    gain = fusion_gain(conc, out_dir / "fusion_gain.png")
+    if gain is not None:
+        paths.append(gain)
+    if metadata is not None:
+        preliminar = "gnn" not in set(conc["model"])
+        weights = fusion_gate_weights(metadata, out_dir / "fusion_gate_weights.png", preliminar)
+        if weights is not None:
+            paths.append(weights)
     return paths
