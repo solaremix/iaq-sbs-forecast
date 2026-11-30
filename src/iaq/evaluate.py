@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from iaq.config import DataConfig
@@ -92,6 +93,49 @@ def _write(df: pd.DataFrame, path: Path) -> Path:
     return path
 
 
+def fusion_summary(concentration: pd.DataFrame) -> pd.DataFrame:
+    """MAE y skill de cada fusión, y su ganancia frente al mejor modelo que no es fusión."""
+    rows = []
+    fusions = sorted(
+        model for model in concentration["model"].unique() if str(model).startswith("fusion_")
+    )
+    experts = [
+        model
+        for model in concentration["model"].unique()
+        if model not in fusions and model != "persistence"
+    ]
+    note = "PRELIMINAR: sin GNN" if "gnn" not in set(concentration["model"]) else ""
+    for model in fusions:
+        sub = concentration[concentration["model"] == model]
+        grouped = sub.groupby(["split", "target", "horizon"], sort=True)
+        for (split, target, horizon), group in grouped:
+            others = concentration[
+                (concentration["split"] == split)
+                & (concentration["target"] == target)
+                & (concentration["horizon"] == horizon)
+                & (concentration["model"].isin(experts))
+            ]
+            best = (
+                float(others.groupby("model")["mae"].mean().min()) if not others.empty else np.nan
+            )
+            mae = float(group["mae"].mean())
+            rows.append(
+                {
+                    "model": model,
+                    "split": split,
+                    "target": target,
+                    "horizon": int(horizon),
+                    "n_seeds": int(group["seed"].nunique()),
+                    "mae_mean": mae,
+                    "skill_mean": float(group["skill"].mean()),
+                    "best_expert_mae": best,
+                    "gain": best - mae,
+                    "note": note,
+                }
+            )
+    return pd.DataFrame(rows)
+
+
 def run_evaluate(cfg: DataConfig, figures: bool = True) -> Evaluation:
     pred_dir = cfg.path("predictions")
     preds = read_all_predictions(pred_dir)
@@ -113,5 +157,8 @@ def run_evaluate(cfg: DataConfig, figures: bool = True) -> Evaluation:
         _write(cost_table(metadata), tables_dir / "cost.csv"),
         _write(dm, tables_dir / "dm_tests.csv"),
     ]
-    figs = make_figures(conc, risk, cfg.path("figures")) if figures else []
+    summary = fusion_summary(conc)
+    if not summary.empty:
+        tables.append(_write(summary, tables_dir / "fusion_summary.csv"))
+    figs = make_figures(conc, risk, cfg.path("figures"), metadata) if figures else []
     return Evaluation(conc, risk, dm, tables, figs, metadata)

@@ -52,13 +52,16 @@ uv run iaq tune --model sigkan --all --freeze      # Optuna sobre validación; c
 uv run iaq train --model sigkan --all              # todas las semillas y horizontes
 uv run iaq train --model lightgbm --horizon 10 --seed 0
 bash scripts/predictions.sh pull                   # baja las predicciones de todos los modelos
+uv run iaq fuse --all-methods --all --allow-missing   # sin GNN hace falta --allow-missing
 uv run iaq evaluate                                # tablas → results/tables/, figuras → results/figures/
 uv run iaq evaluate --notion                       # además publica en Notion (requiere .env)
 ```
 
 Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn` y `chronos`. Cada uno tiene su
-`configs/<modelo>.yaml`; el protocolo de datos está en `configs/data.yaml`. La fusión
-(`iaq fuse`) todavía no está implementada.
+`configs/<modelo>.yaml`; el protocolo de datos está en `configs/data.yaml`. `iaq fuse`
+combina SigKAN, la GNN y Chronos-2. Se ajusta solo con sus predicciones de validación,
+que son algo optimistas porque esos modelos usaron validación para early stopping. Sin
+la GNN hay que pasar `--allow-missing`.
 
 ### Correr un modelo completo en otra máquina
 
@@ -146,7 +149,7 @@ src/iaq/
   training.py       protocolo común de entrenamiento
   tune.py           tuning con Optuna
   models/           persistence, lightgbm, sigkan, gnn y chronos
-  fusion.py         fusión de expertos (pendiente)
+  fusion.py         fusión de expertos (media, ridge y compuertas)
   train.py, evaluate.py, figures.py, notion.py, cli.py
 tests/              unitarios con datos sintéticos e integración con el dataset (@pytest.mark.data)
 results/            tuning, tablas y figuras (predictions/ es un clon privado, ignorado)

@@ -3,7 +3,6 @@ import pytest
 
 from iaq.config import ModelConfig, load_model_config
 from iaq.data import prepare_data
-from iaq.fusion import KANGateFusion, RidgeStackingFusion, WeightedAverageFusion
 from iaq.models import MODELS, StubModel, get_model_class
 from iaq.models.persistence import PersistenceModel
 from iaq.results import validate
@@ -30,15 +29,9 @@ def test_registry_and_configs():
     for name, cls in MODELS.items():
         cfg = load_model_config(name, ROOT / "configs")
         assert cfg.implemented == (not issubclass(cls, StubModel))
-    assert load_model_config("fusion", ROOT / "configs").implemented is False
+    assert load_model_config("fusion", ROOT / "configs").implemented is True
     with pytest.raises(KeyError):
         get_model_class("nope")
-
-
-def test_fusion_stubs_raise():
-    for cls in (WeightedAverageFusion, RidgeStackingFusion, KANGateFusion):
-        with pytest.raises(NotImplementedError):
-            cls().fit(None, None)
 
 
 def test_config_name_mismatch():

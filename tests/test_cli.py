@@ -141,9 +141,9 @@ def test_prepare_rejects_bad_hash(project):
     assert r.exit_code == 1 and "SHA-256" in r.output
 
 
-def test_fuse_is_stub():
+def test_fuse_requires_a_method():
     r = _run("fuse")
-    assert r.exit_code == 1 and "stub" in r.output
+    assert r.exit_code == 1 and "kan_gate" in r.output
 
 
 def test_format_property():
