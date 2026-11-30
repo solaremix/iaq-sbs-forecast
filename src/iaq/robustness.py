@@ -1,17 +1,16 @@
 """Falla de un sensor en las últimas filas de la ventana. Solo se infiere en test.
 
-No se reentrena: persistencia no tiene parámetros; LightGBM, SigKAN y la GNN
-cargan el checkpoint; Chronos-2 solo descarga el modelo zero-shot. El barrido
-por defecto no incluye la GNN: ``scripts/refresh_with_gnn.sh`` la pide cuando
-ya hay predicciones y checkpoints. Cada modelo corre en su propio proceso:
-LightGBM y torch traen OpenMP distinto y en el mismo proceso se bloquean. La
-fusión se reajusta
-con la validación limpia (el mismo protocolo) y se aplica a los pronósticos de
-test ya degradados. El contexto no se toca.
+No se reentrena: persistencia no tiene parámetros; LightGBM, SigKAN y la GNN cargan el
+checkpoint; Chronos-2 solo descarga el modelo zero-shot. El barrido por defecto no incluye
+la GNN porque sus checkpoints viven en la máquina que la entrenó: allí se corre
+``iaq robustness --only gnn``. Cada modelo corre en su propio proceso: LightGBM y torch
+traen OpenMP distinto y en el mismo proceso se bloquean. La fusión se reajusta con la
+validación limpia (el mismo protocolo) y se aplica a los pronósticos de test ya degradados.
+El contexto no se toca.
 
-``k = 30`` ocupa la ventana entera (L = 30), así que ahí solo cabe la media de
-train. El último valor válido se usa cuando ``k < L``. Chronos-2 se limita a
-h = 10 y a ese último valor: el resto del barrido no cabe en una hora.
+Con ``k = L`` la falla ocupa la ventana entera y solo cabe la media de train; el último
+valor válido se usa cuando ``k < L``. Chronos-2 (y por eso la fusión) se limita a
+h = 10 y al último valor: el resto del barrido no cabe en una hora.
 
 Las predicciones van a ``results/predictions/robustness/`` y no entran en
 ``iaq evaluate``, en Diebold-Mariano ni en Notion.
@@ -29,12 +28,21 @@ import pandas as pd
 from iaq.columns import CONTEXT, INPUTS, TARGETS
 from iaq.config import DataConfig, ModelConfig
 from iaq.data import Prepared, WindowSet
-from iaq.figures import STYLE, _save
+from iaq.figures import FOCUS_HORIZON, STYLE, _save
 from iaq.metrics import macro_f1, mae
-from iaq.results import experts_complete, prediction_path, read_predictions, write_predictions
+from iaq.results import (
+    PRELIMINARY_NOTE,
+    experts_complete,
+    prediction_path,
+    preliminary_title,
+    read_predictions,
+    write_predictions,
+)
 from iaq.risk import risk_level
+from iaq.training import target_stats
 
 SENSORS: tuple[str, ...] = ("CO2", "TVOC", "PM2.5", "PM10", "Temperature", "Humidity")
+FAILURE_ROWS: tuple[int, ...] = (10, 30)
 _MODELS = ("persistence", "lightgbm", "sigkan", "chronos")
 _LOADABLE = (*_MODELS, "gnn")
 RUNS: tuple[str, ...] = (*_MODELS, "fusion")
@@ -46,7 +54,8 @@ _SLUG = {
     "Temperature": "temperature",
     "Humidity": "humidity",
 }
-_NOTE = "PRELIMINAR: sin GNN. Inferencia en test; no se reentrenó."
+_INFERENCE_NOTE = "Inferencia en test; no se reentrenó."
+_NOTE = f"{PRELIMINARY_NOTE}. {_INFERENCE_NOTE}"
 
 
 def public_note(models: set[str]) -> str:
@@ -60,7 +69,7 @@ def scenarios(window_length: int) -> list[tuple[str, int, str]]:
     """Sensor, k e imputación. El último valor válido solo existe si k < L."""
     found = []
     for sensor in SENSORS:
-        for k in (10, 30):
+        for k in FAILURE_ROWS:
             if k > window_length:
                 continue
             methods = ("last", "mean") if k < window_length else ("mean",)
@@ -142,8 +151,8 @@ class FailedWindows:
 
 
 def _scales(prepared: Prepared) -> dict[str, float]:
-    scaler = prepared.scaler
-    return {column: float(scaler.scale[list(scaler.columns).index(column)]) for column in TARGETS}
+    _, scale = target_stats(prepared.scaler)
+    return dict(zip(TARGETS, map(float, scale), strict=True))
 
 
 def _levels(frame: pd.DataFrame, pm10_cutoff: float) -> pd.DataFrame:
@@ -232,14 +241,14 @@ def degradation_table(
 
 
 def degradation_figure(table: pd.DataFrame, out: Path) -> Path | None:
-    """Degradación en h=10. Positivo: el pronóstico empeora respecto del modelo intacto."""
-    piece = table[table["horizon"] == 10]
+    """Degradación en el horizonte foco. Positivo: empeora respecto del modelo intacto."""
+    piece = table[table["horizon"] == FOCUS_HORIZON]
     if piece.empty:
         return None
     models = [name for name in (*_LOADABLE, "fusion_kan_gate") if name in set(piece["model"])]
     with plt.style.context(STYLE):
         fig, axes = plt.subplots(2, 2, figsize=(8, 6), sharex=True)
-        for row, k in enumerate((10, 30)):
+        for row, k in enumerate(FAILURE_ROWS):
             sub = piece[piece["k"] == k]
             _panel(axes[row, 0], sub, models, "mae_std_delta", "Δ MAE estandarizado")
             _panel(axes[row, 1], sub, models, "macro_f1_delta", "Δ macro-F1")
@@ -249,10 +258,9 @@ def degradation_figure(table: pd.DataFrame, out: Path) -> Path | None:
         handles, labels = axes[0, 0].get_legend_handles_labels()
         if handles:
             fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
-        title = "Falla de un sensor en test, h=10"
-        if public_note(set(piece["model"].astype(str))):
-            title = "PRELIMINAR (sin GNN) — falla de un sensor en test, h=10"
-        fig.suptitle(title)
+        preliminary = bool(public_note(set(piece["model"].astype(str))))
+        title = f"Falla de un sensor en test, h={FOCUS_HORIZON}"
+        fig.suptitle(preliminary_title(title, preliminary))
         fig.tight_layout()
         return _save(fig, out)
 
@@ -277,8 +285,8 @@ def _panel(ax, table: pd.DataFrame, models: list[str], column: str, title: str) 
 
 
 def _chronos_case(horizon: int, method: str) -> bool:
-    """Chronos-2 solo en h=10 con último valor válido: el barrido completo pasa de una hora."""
-    return horizon == 10 and method == "last"
+    """Chronos-2 solo en el horizonte foco con último valor: el barrido completo pasa de 1 h."""
+    return horizon == FOCUS_HORIZON and method == "last"
 
 
 def _load_model(name: str, cfg: ModelConfig, seed: int, horizon: int, windows: WindowSet):
@@ -339,7 +347,7 @@ def _metadata(model: str, horizon: int, seed: int, sensor: str, k: int, method: 
         "k": k,
         "imputation": method,
         "split": "test",
-        "note": _NOTE,
+        "note": _INFERENCE_NOTE,
     }
 
 
@@ -405,11 +413,9 @@ def _fuse_robust(
     written: list[Path] = []
     fitted: dict[tuple[str, int, int], tuple] = {}
     for sensor, k, method in scenarios(prepared.window_length):
-        if method != "last" or k != 10:
-            continue
         folder = root / "robustness" / scenario_name(sensor, k, method)
         for horizon in data_cfg.horizons:
-            if horizon != 10:
+            if not _chronos_case(horizon, method):
                 continue
             for seed in data_cfg.seeds:
                 present, _missing = resolve_experts(
@@ -418,15 +424,14 @@ def _fuse_robust(
                 if not _experts_ready(folder, present, horizon, seed):
                     continue
                 for fusion_method in METHODS:
+                    name = f"fusion_{fusion_method}"
                     key = (fusion_method, horizon, seed)
                     if key not in fitted:
                         val = load_expert_panel(prepared, root, present, horizon, seed, "val")
-                        name = f"fusion_{fusion_method}"
                         fit = _fit_method(fusion_method, val, params, seed, name)
                         fitted[key] = (*fit, present)
                     fusion_fit, fusion_model, experts = fitted[key]
                     panel = load_expert_panel(prepared, folder, experts, horizon, seed, "test")
-                    name = f"fusion_{fusion_method}"
                     frame = _as_long(
                         panel, fusion_model.predict(panel, fusion_fit), name=name, seed=seed
                     )

@@ -47,6 +47,13 @@ KEY: list[str] = ["sample_id", "target", "horizon", "seed", "model"]
 EXPERTS = frozenset({"sigkan", "gnn", "chronos"})
 
 
+PRELIMINARY_NOTE = "PRELIMINAR: sin GNN"
+
+
+def preliminary_title(title: str, preliminary: bool) -> str:
+    return f"PRELIMINAR (sin GNN) — {title}" if preliminary else title
+
+
 def experts_complete(models) -> bool:
     """Verdadero solo con SigKAN, la GNN y Chronos-2. Hasta entonces las tablas son preliminares."""
     return {str(name) for name in models} >= EXPERTS

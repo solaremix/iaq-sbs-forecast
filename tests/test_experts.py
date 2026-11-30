@@ -33,6 +33,7 @@ GNN_PARAMS = {
     "target_mode": "delta",
     "device": "cpu",
     "graph": "learned",
+    "correlation_threshold": 0.3,
     "hidden_dim": 8,
     "heads": 2,
     "num_layers": 1,

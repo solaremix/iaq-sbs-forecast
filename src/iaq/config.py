@@ -24,6 +24,7 @@ class PathsConfig(_Strict):
     predictions: Path = Path("results/predictions")
     tables: Path = Path("results/tables")
     figures: Path = Path("results/figures")
+    tuning: Path = Path("results/tuning")
 
 
 class SplitConfig(_Strict):

@@ -62,9 +62,10 @@ bash scripts/refresh_with_gnn.sh                   # cuando ya están las predic
 
 `scripts/refresh_with_gnn.sh` rehace, sin entrenar, la fusión (`iaq fuse --all-methods --all`,
 sin `--allow-missing`), la complementariedad, la falla de sensor de la GNN y de las fusiones,
-`results/tables/robustness.csv` y `iaq evaluate`. Exige
-`results/predictions/gnn/h{1,10,30}_s{0..4}.parquet` y `checkpoints/gnn_h{1,10,30}_s{0..4}.pt`.
-Las tablas dejan de decir PRELIMINAR solo cuando están SigKAN, la GNN y Chronos-2.
+`results/tables/robustness.csv` y `iaq evaluate`. Exige las predicciones de la GNN para
+todos los horizontes y semillas. La falla de sensor de la GNN necesita sus checkpoints, que
+quedan en la máquina que la entrenó: allí se corre `uv run iaq robustness --only gnn` y
+`bash scripts/predictions.sh push robustness`, y el script usa esos pronósticos. Las tablas dejan de decir PRELIMINAR solo cuando están SigKAN, la GNN y Chronos-2.
 
 Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn` y `chronos`. Cada uno tiene su
 `configs/<modelo>.yaml`; el protocolo de datos está en `configs/data.yaml`. `iaq fuse`

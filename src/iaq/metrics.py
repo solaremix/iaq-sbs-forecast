@@ -202,7 +202,7 @@ def diebold_mariano(e1: np.ndarray, e2: np.ndarray, horizon: int) -> tuple[float
     return stat, p_value
 
 
-def _seed_pairs(seeds_a: list[int], seeds_b: list[int]) -> list[tuple[int, int]]:
+def seed_pairs(seeds_a: list[int], seeds_b: list[int]) -> list[tuple[int, int]]:
     """Semilla única (p. ej. persistencia) contra todas las del otro; si no, semillas iguales."""
     if len(seeds_a) == 1:
         return [(seeds_a[0], s) for s in seeds_b]
@@ -241,7 +241,7 @@ def dm_table(preds: pd.DataFrame, split: str = "test") -> pd.DataFrame:
             gb = pb_[(pb_["target"] == target) & (pb_["horizon"] == horizon)]
             if gb.empty:
                 continue
-            for sa, sb in _seed_pairs(sorted(ga["seed"].unique()), sorted(gb["seed"].unique())):
+            for sa, sb in seed_pairs(sorted(ga["seed"].unique()), sorted(gb["seed"].unique())):
                 m = (
                     ga[ga["seed"] == sa]
                     .merge(gb[gb["seed"] == sb], on="sample_id", suffixes=("_a", "_b"))

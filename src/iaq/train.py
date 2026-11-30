@@ -31,8 +31,7 @@ def train_one(
     if seed not in allowed:
         raise ValueError(f"{model_name}: semilla {seed} no está en {allowed}")
     who = trained_by()
-    threads = model_cfg.params.get("torch_threads")
-    set_seed(seed, None if threads is None else int(threads))
+    set_seed(seed, model_cfg.params.get("torch_threads"))
     model = get_model_class(model_name)(model_cfg, seed=seed)
     started = time.perf_counter()
     model.fit(prepared.window_set(horizon, "train"), prepared.window_set(horizon, "val"))

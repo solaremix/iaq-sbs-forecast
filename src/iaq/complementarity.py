@@ -23,12 +23,19 @@ from matplotlib.patches import Patch
 from iaq.columns import CONTEXT, TARGETS
 from iaq.config import DataConfig
 from iaq.data import Prepared
-from iaq.figures import STYLE, _save
-from iaq.results import experts_complete, list_prediction_files, read_predictions
+from iaq.figures import FOCUS_HORIZON, STYLE, _save
+from iaq.metrics import seed_pairs
+from iaq.results import (
+    PRELIMINARY_NOTE,
+    experts_complete,
+    list_prediction_files,
+    preliminary_title,
+    read_predictions,
+)
 
 EXPERTS: tuple[str, ...] = ("lightgbm", "sigkan", "chronos", "gnn")
-_CONTEXT_PAIR = ("chronos", "sigkan")
-_NOTE = "PRELIMINAR: sin GNN"
+_CONTEXT_PAIR = ("sigkan", "chronos")
+_DENSITY = "People density"
 
 
 def available_experts(root: Path) -> list[str]:
@@ -48,12 +55,11 @@ def _corr(left: np.ndarray, right: np.ndarray) -> float:
     return float(np.corrcoef(left, right)[0, 1])
 
 
-def _seed_pairs(seeds_a: list[int], seeds_b: list[int]) -> list[tuple[int, int]]:
-    if len(seeds_a) == 1 and len(seeds_b) > 1:
-        return [(seeds_a[0], seed) for seed in seeds_b]
-    if len(seeds_b) == 1 and len(seeds_a) > 1:
-        return [(seed, seeds_b[0]) for seed in seeds_a]
-    return [(seed, seed) for seed in sorted(set(seeds_a) & set(seeds_b))]
+def _pairs(left: pd.DataFrame, right: pd.DataFrame) -> list[tuple[int, int]]:
+    def seeds(frame: pd.DataFrame) -> list[int]:
+        return sorted(int(seed) for seed in frame["seed"].unique())
+
+    return seed_pairs(seeds(left), seeds(right))
 
 
 def _slice(
@@ -88,9 +94,7 @@ def pair_correlations(frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     names = [name for name in EXPERTS if name in frames]
     for model_a, model_b in combinations(names, 2):
         left, right = frames[model_a], frames[model_b]
-        seeds_a = sorted(int(seed) for seed in left["seed"].unique())
-        seeds_b = sorted(int(seed) for seed in right["seed"].unique())
-        pairs = _seed_pairs(seeds_a, seeds_b)
+        pairs = _pairs(left, right)
         horizons = sorted(set(left["horizon"]).intersection(right["horizon"]))
         splits = sorted(set(left["split"]).intersection(right["split"]))
         for split in splits:
@@ -129,11 +133,9 @@ def context_correlations(frames: dict[str, pd.DataFrame], context: pd.DataFrame)
     """Correlación SigKAN–Chronos-2 dentro de cada contexto de validación."""
     if any(name not in frames for name in _CONTEXT_PAIR):
         return pd.DataFrame()
-    left, right = frames["sigkan"], frames["chronos"]
-    pairs = _seed_pairs(
-        sorted(int(seed) for seed in left["seed"].unique()),
-        sorted(int(seed) for seed in right["seed"].unique()),
-    )
+    model_a, model_b = _CONTEXT_PAIR
+    left, right = frames[model_a], frames[model_b]
+    pairs = _pairs(left, right)
     horizons = sorted(set(left["horizon"]).intersection(right["horizon"]))
     rows = []
     for target in TARGETS:
@@ -166,8 +168,8 @@ def context_correlations(frames: dict[str, pd.DataFrame], context: pd.DataFrame)
                     "split": "val",
                     "target": target,
                     "horizon": int(horizon),
-                    "model_a": "sigkan",
-                    "model_b": "chronos",
+                    "model_a": model_a,
+                    "model_b": model_b,
                     "n": int(np.mean(slot["n"])),
                     "signed_corr": _nanmean(slot["signed"]),
                     "abs_corr": _nanmean(slot["abs"]),
@@ -255,7 +257,7 @@ def summarize(
     if context is not None:
         parts.append(context_correlations(frames, context))
     table = pd.concat([part for part in parts if not part.empty], ignore_index=True)
-    table["note"] = _NOTE if preliminary else ""
+    table["note"] = PRELIMINARY_NOTE if preliminary else ""
     return table
 
 
@@ -269,24 +271,21 @@ def _context_table(prepared: Prepared, sample_ids: np.ndarray) -> pd.DataFrame:
 def scatter_errors(
     frames: dict[str, pd.DataFrame], out_dir: Path, *, preliminary: bool
 ) -> list[Path]:
-    """Dispersión del error con signo en h=10. Una figura por par y split."""
+    """Dispersión del error con signo en el horizonte foco. Una figura por par y split."""
     paths = []
     names = [name for name in EXPERTS if name in frames]
+    h = FOCUS_HORIZON
     for model_a, model_b in combinations(names, 2):
         left, right = frames[model_a], frames[model_b]
-        pairs = _seed_pairs(
-            sorted(int(seed) for seed in left["seed"].unique()),
-            sorted(int(seed) for seed in right["seed"].unique()),
-        )
-        seed_a, seed_b = pairs[0]
+        seed_a, seed_b = _pairs(left, right)[0]
         for split in ("val", "test"):
             with plt.style.context(STYLE):
                 fig, axes = plt.subplots(2, 2, figsize=(7, 5), sharex=False, sharey=False)
                 empty = True
                 for ax, target in zip(axes.flat, TARGETS, strict=True):
                     err_a, err_b, _, _ = _aligned(
-                        _slice(left, split=split, target=target, horizon=10, seed=seed_a),
-                        _slice(right, split=split, target=target, horizon=10, seed=seed_b),
+                        _slice(left, split=split, target=target, horizon=h, seed=seed_a),
+                        _slice(right, split=split, target=target, horizon=h, seed=seed_b),
                     )
                     if len(err_a) == 0:
                         ax.set_axis_off()
@@ -301,10 +300,8 @@ def scatter_errors(
                 if empty:
                     plt.close(fig)
                     continue
-                title = f"Errores en h=10, {split}: {model_a} y {model_b}"
-                if preliminary:
-                    title = f"PRELIMINAR (sin GNN) — {title}"
-                fig.suptitle(title)
+                title = f"Errores en h={h}, {split}: {model_a} y {model_b}"
+                fig.suptitle(preliminary_title(title, preliminary))
                 fig.tight_layout()
                 paths.append(_save(fig, out_dir / f"error_scatter_{model_a}_{model_b}_{split}.png"))
     return paths
@@ -314,33 +311,29 @@ def context_figure(table: pd.DataFrame, out: Path, *, preliminary: bool) -> Path
     piece = table[table["kind"] == "context_correlation"]
     if piece.empty:
         return None
-    density = "People density"
     with plt.style.context(STYLE):
         fig, axes = plt.subplots(2, 2, figsize=(7, 5), sharex=True)
         for ax, target in zip(axes.flat, TARGETS, strict=True):
             sub = piece[piece["target"] == target]
             for horizon, group in sub.groupby("horizon"):
-                curve = group.groupby(density)["signed_corr"].mean().sort_index()
+                curve = group.groupby(_DENSITY)["signed_corr"].mean().sort_index()
                 ax.plot(curve.index, curve.to_numpy(), marker="o", label=f"h={int(horizon)}")
             ax.axhline(0, color="black", linewidth=0.4)
             ax.set_title(target)
             ax.set_ylabel("Correlación del error")
         for ax in axes[1]:
-            ax.set_xlabel("People density")
+            ax.set_xlabel(_DENSITY)
         handles, labels = axes.flat[0].get_legend_handles_labels()
         if handles:
             fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
-        title = "SigKAN y Chronos-2 por contexto (val)"
-        if preliminary:
-            title = f"PRELIMINAR (sin GNN) — {title}"
-        fig.suptitle(title)
+        fig.suptitle(preliminary_title("SigKAN y Chronos-2 por contexto (val)", preliminary))
         fig.tight_layout()
         return _save(fig, out)
 
 
 def segment_figure(table: pd.DataFrame, out: Path, *, preliminary: bool) -> Path | None:
-    """Qué experto gana cada tramo en h=10. Una columna por contaminante."""
-    piece = table[(table["kind"] == "segment") & (table["horizon"] == 10)]
+    """Qué experto gana cada tramo en el horizonte foco. Una columna por contaminante."""
+    piece = table[(table["kind"] == "segment") & (table["horizon"] == FOCUS_HORIZON)]
     if piece.empty:
         return None
     names = [name for name in EXPERTS if name in set(piece["winner"])]
@@ -377,10 +370,8 @@ def segment_figure(table: pd.DataFrame, out: Path, *, preliminary: bool) -> Path
             ncol=len(names),
             bbox_to_anchor=(0.5, 1.08),
         )
-        title = "Experto ganador por tramo (h=10)"
-        if preliminary:
-            title = f"PRELIMINAR (sin GNN) — {title}"
-        fig.suptitle(title)
+        title = f"Experto ganador por tramo (h={FOCUS_HORIZON})"
+        fig.suptitle(preliminary_title(title, preliminary))
         fig.tight_layout()
         return _save(fig, out)
 
@@ -415,7 +406,7 @@ def run_complement(cfg: DataConfig, prepared: Prepared) -> list[Path]:
     if context_path is not None:
         paths.append(context_path)
     segment_path = segment_figure(
-        table, figures / "segment_winners_h10.png", preliminary=preliminary
+        table, figures / f"segment_winners_h{FOCUS_HORIZON}.png", preliminary=preliminary
     )
     if segment_path is not None:
         paths.append(segment_path)

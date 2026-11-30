@@ -132,7 +132,7 @@ def test_run_job_reads_test_only_after_fitting(tmp_path, monkeypatch):
     path = run_job(
         prepared=None,
         root=tmp_path,
-        params={},
+        params={"cv": "temporal"},
         method="mean",
         experts=["sigkan", "chronos"],
         name="fusion_mean",
@@ -215,7 +215,7 @@ def test_format_roundtrip_uses_pandera(tmp_path, monkeypatch):
     path = run_job(
         prepared=None,
         root=tmp_path,
-        params={"ridge_alphas": [1.0], "n_splits": 2},
+        params={"ridge_alphas": [1.0], "cv": "group", "n_splits": 2},
         method="ridge",
         experts=["sigkan", "chronos"],
         name="fusion_ridge",
