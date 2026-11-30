@@ -61,7 +61,7 @@ class SigKANModel(ForecastModel):
 
         from iaq.utils import set_seed
 
-        set_seed(self.seed)
+        set_seed(self.seed, int(params.get("torch_threads", 6)))
         keras.utils.set_random_seed(self.seed)
         length = train.inputs().shape[1]
         units = int(params.get("units", 16))
@@ -137,7 +137,7 @@ class SigKANModel(ForecastModel):
 
         from iaq.utils import set_seed
 
-        set_seed(self.seed)
+        set_seed(self.seed, int(params.get("torch_threads", 6)))
         keras.utils.set_random_seed(self.seed)
         path = checkpoint_dir() / f"sigkan_h{horizon}_s{self.seed}.weights.h5"
         if not path.exists():
