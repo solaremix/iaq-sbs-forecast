@@ -44,6 +44,14 @@ COLUMNS: tuple[str, ...] = (
     "y_pred",
 )
 KEY: list[str] = ["sample_id", "target", "horizon", "seed", "model"]
+EXPERTS = frozenset({"sigkan", "gnn", "chronos"})
+
+
+def experts_complete(models) -> bool:
+    """Verdadero solo con SigKAN, la GNN y Chronos-2. Hasta entonces las tablas son preliminares."""
+    return {str(name) for name in models} >= EXPERTS
+
+
 _MODEL_NAME = r"^[a-z0-9][a-z0-9_\-]*$"
 _META_KEY = b"iaq"
 _FINITE = pa.Check(np.isfinite, error="valores finitos (sin NaN ni inf)")

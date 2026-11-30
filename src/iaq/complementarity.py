@@ -1,8 +1,9 @@
 """Complementariedad de los expertos. El test solo se reporta: no elige nada.
 
 Los expertos son los que tengan predicciones entre LightGBM, SigKAN, Chronos-2 y la GNN.
-Si falta la GNN, las tablas y las figuras quedan marcadas como preliminares. Al llegar
-sus predicciones, el mismo comando las incorpora.
+Si falta alguno de SigKAN, la GNN o Chronos-2, las tablas y las figuras quedan
+marcadas como preliminares. Al llegar las predicciones que faltan, el mismo
+comando las incorpora.
 
 La correlación por contexto entre SigKAN y Chronos-2 se calcula solo en validación:
 ahí están los contextos que la compuerta puede aprender.
@@ -23,7 +24,7 @@ from iaq.columns import CONTEXT, TARGETS
 from iaq.config import DataConfig
 from iaq.data import Prepared
 from iaq.figures import STYLE, _save
-from iaq.results import list_prediction_files, read_predictions
+from iaq.results import experts_complete, list_prediction_files, read_predictions
 
 EXPERTS: tuple[str, ...] = ("lightgbm", "sigkan", "chronos", "gnn")
 _CONTEXT_PAIR = ("chronos", "sigkan")
@@ -401,7 +402,7 @@ def run_complement(cfg: DataConfig, prepared: Prepared) -> list[Path]:
     val_rows = val_rows.loc[val_rows["split"] == "val", "sample_id"]
     sample_ids = np.unique(val_rows)
     context = _context_table(prepared, sample_ids)
-    preliminary = "gnn" not in present
+    preliminary = not experts_complete(present)
     table = summarize(frames, context, preliminary=preliminary)
     out = cfg.path("tables") / "complementarity.csv"
     out.parent.mkdir(parents=True, exist_ok=True)

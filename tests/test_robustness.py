@@ -8,7 +8,7 @@ from iaq.config import ModelConfig
 from iaq.data import prepare_data
 from iaq.models.persistence import PersistenceModel
 from iaq.results import to_frame
-from iaq.robustness import FailedWindows, degradation_table, scenarios
+from iaq.robustness import _NOTE, FailedWindows, degradation_table, public_note, scenarios
 from tests.conftest import make_raw
 
 
@@ -128,3 +128,9 @@ def test_degradation_is_zero_without_a_change_and_positive_when_it_worsens():
     table = degradation_table(clean, worse, scales, 40.0)
     assert (table["mae_delta"] > 0).all()
     assert (table["mae_std_delta"] > 0).all()
+
+
+def test_public_note_waits_for_the_three_experts():
+    assert public_note({"sigkan", "chronos"}) == _NOTE
+    assert public_note({"sigkan", "gnn"}) == _NOTE
+    assert public_note({"sigkan", "gnn", "chronos", "lightgbm"}) == ""

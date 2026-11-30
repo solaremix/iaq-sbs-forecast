@@ -55,6 +55,77 @@ def _edges(
     raise ValueError(f"graph {graph!r} no es learned ni correlation")
 
 
+def _make_net(
+    length: int,
+    hidden: int,
+    heads: int,
+    n_layers: int,
+    dropout: float,
+    graph: str,
+    src: np.ndarray,
+    dst: np.ndarray,
+    fixed_attr: np.ndarray | None,
+    corr: np.ndarray,
+):
+    """La misma red que entrena ``fit``. ``load_checkpoint`` la reconstruye y no reentrena."""
+    import torch
+    from torch import nn
+    from torch_geometric.nn import GATConv
+
+    class Net(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.proj = nn.Linear(length, hidden)
+            self.emb = nn.Parameter(torch.randn(N_NODES, hidden) * 0.1)
+            index = torch.tensor(np.stack([src, dst]), dtype=torch.long)
+            self.register_buffer("edge_index", index)
+            self.convs = nn.ModuleList(
+                [
+                    GATConv(
+                        hidden,
+                        hidden // heads,
+                        heads=heads,
+                        dropout=dropout,
+                        edge_dim=1,
+                        add_self_loops=False,
+                    )
+                    for _ in range(n_layers)
+                ]
+            )
+            self.norms = nn.ModuleList([nn.LayerNorm(hidden) for _ in range(n_layers)])
+            self.head = nn.Linear(len(TARGETS) * hidden, len(TARGETS))
+            self.drop = nn.Dropout(dropout)
+            if fixed_attr is not None:
+                self.register_buffer("fixed_attr", torch.tensor(fixed_attr))
+
+        def adjacency(self) -> torch.Tensor:
+            if graph == "correlation":
+                return torch.tensor(np.abs(corr), dtype=torch.float32, device=self.emb.device)
+            return torch.sigmoid(self.emb @ self.emb.T)
+
+        def edge_attr(self) -> torch.Tensor:
+            if graph == "correlation":
+                return self.fixed_attr.unsqueeze(-1)
+            weight = torch.sigmoid(self.emb @ self.emb.T)
+            return weight[self.edge_index[0], self.edge_index[1]].unsqueeze(-1)
+
+        def forward(self, nodes: torch.Tensor) -> torch.Tensor:
+            batch, _, _ = nodes.shape
+            hidden_nodes = self.proj(nodes).reshape(batch * N_NODES, hidden)
+            edges = self.edge_index.size(1)
+            shift = torch.arange(batch, device=nodes.device) * N_NODES
+            shift = shift.repeat_interleave(edges)
+            edge_index = self.edge_index.repeat(1, batch) + shift.unsqueeze(0)
+            attr = self.edge_attr().repeat(batch, 1)
+            for conv, norm in zip(self.convs, self.norms, strict=True):
+                updated = conv(hidden_nodes, edge_index, edge_attr=attr)
+                hidden_nodes = self.drop(torch.relu(norm(updated)))
+            hidden_nodes = hidden_nodes.view(batch, N_NODES, hidden)
+            return self.head(hidden_nodes[:, : len(TARGETS), :].reshape(batch, -1))
+
+    return Net()
+
+
 class GNNModel(ForecastModel):
     name = "gnn"
 
@@ -72,7 +143,6 @@ class GNNModel(ForecastModel):
     def fit(self, train: WindowSet, val: WindowSet) -> None:
         import torch
         from torch import nn
-        from torch_geometric.nn import GATConv
 
         from iaq.utils import set_seed
 
@@ -90,60 +160,10 @@ class GNNModel(ForecastModel):
         length = int(train.inputs().shape[1])
         dropout = float(params.get("dropout", 0.1))
         n_layers = int(params.get("num_layers", 2))
-
-        class Net(nn.Module):
-            def __init__(self) -> None:
-                super().__init__()
-                self.proj = nn.Linear(length, hidden)
-                self.emb = nn.Parameter(torch.randn(N_NODES, hidden) * 0.1)
-                index = torch.tensor(np.stack([src, dst]), dtype=torch.long)
-                self.register_buffer("edge_index", index)
-                self.convs = nn.ModuleList(
-                    [
-                        GATConv(
-                            hidden,
-                            hidden // heads,
-                            heads=heads,
-                            dropout=dropout,
-                            edge_dim=1,
-                            add_self_loops=False,
-                        )
-                        for _ in range(n_layers)
-                    ]
-                )
-                self.norms = nn.ModuleList([nn.LayerNorm(hidden) for _ in range(n_layers)])
-                self.head = nn.Linear(len(TARGETS) * hidden, len(TARGETS))
-                self.drop = nn.Dropout(dropout)
-                if fixed_attr is not None:
-                    self.register_buffer("fixed_attr", torch.tensor(fixed_attr))
-
-            def adjacency(self) -> torch.Tensor:
-                if graph == "correlation":
-                    return torch.tensor(np.abs(corr), dtype=torch.float32, device=self.emb.device)
-                return torch.sigmoid(self.emb @ self.emb.T)
-
-            def edge_attr(self) -> torch.Tensor:
-                if graph == "correlation":
-                    return self.fixed_attr.unsqueeze(-1)
-                weight = torch.sigmoid(self.emb @ self.emb.T)
-                return weight[self.edge_index[0], self.edge_index[1]].unsqueeze(-1)
-
-            def forward(self, nodes: torch.Tensor) -> torch.Tensor:
-                batch, _, _ = nodes.shape
-                hidden_nodes = self.proj(nodes).reshape(batch * N_NODES, hidden)
-                edges = self.edge_index.size(1)
-                shift = torch.arange(batch, device=nodes.device) * N_NODES
-                shift = shift.repeat_interleave(edges)
-                edge_index = self.edge_index.repeat(1, batch) + shift.unsqueeze(0)
-                attr = self.edge_attr().repeat(batch, 1)
-                for conv, norm in zip(self.convs, self.norms, strict=True):
-                    updated = conv(hidden_nodes, edge_index, edge_attr=attr)
-                    hidden_nodes = self.drop(torch.relu(norm(updated)))
-                hidden_nodes = hidden_nodes.view(batch, N_NODES, hidden)
-                return self.head(hidden_nodes[:, : len(TARGETS), :].reshape(batch, -1))
-
         device = torch.device(device_name)
-        net = Net().to(device)
+        net = _make_net(
+            length, hidden, heads, n_layers, dropout, graph, src, dst, fixed_attr, corr
+        ).to(device)
         optimizer = torch.optim.Adam(net.parameters(), lr=float(params.get("learning_rate", 1e-3)))
         loss_fn = nn.L1Loss()
         x_train = np.transpose(train.inputs(), (0, 2, 1))
@@ -194,6 +214,47 @@ class GNNModel(ForecastModel):
                 "MPS no ofrece el mismo determinismo que CPU. "
                 "El device real de cada semilla queda en el Parquet."
             )
+
+    def load_checkpoint(self, horizon: int, windows: WindowSet) -> None:
+        import torch
+
+        from iaq.hparams import resolve_params
+
+        path = checkpoint_dir() / f"gnn_h{horizon}_s{self.seed}.pt"
+        saved = torch.load(path, map_location="cpu", weights_only=False)
+        params = resolve_params(self.config.params, horizon)
+        hidden = int(params.get("hidden_dim", 64))
+        heads = int(params.get("heads", 4))
+        if hidden % heads != 0:
+            raise ValueError(f"hidden_dim {hidden} debe ser divisible por heads {heads}")
+        graph = str(saved.get("graph", params.get("graph", "learned")))
+        corr = train_correlation(windows.prepared)
+        src, dst, fixed_attr = _edges(graph, corr, float(params.get("correlation_threshold", 0.3)))
+        length = int(windows.inputs().shape[1])
+        net = _make_net(
+            length,
+            hidden,
+            heads,
+            int(params.get("num_layers", 2)),
+            float(params.get("dropout", 0.1)),
+            graph,
+            src,
+            dst,
+            fixed_attr,
+            corr,
+        )
+        net.load_state_dict(saved["state_dict"])
+        device_name = resolve_device(str(params.get("device", "auto")))
+        net.to(torch.device(device_name))
+        net.eval()
+        self.net_ = net
+        self.mode_ = target_mode(params)
+        self.device = device_name
+        self.batch_size_ = int(params.get("batch_size", 256))
+        self.n_parameters = int(sum(p.numel() for p in net.parameters() if p.requires_grad))
+        self.n_parameters_unit = "weights"
+        self.library_versions = {"torch": torch.__version__}
+        self.extra_metadata = {"graph": graph}
 
     def predict_array(self, windows: WindowSet) -> np.ndarray:
         import torch

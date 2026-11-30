@@ -34,7 +34,13 @@ from sklearn.model_selection import GroupKFold
 from iaq.columns import CONTEXT, TARGETS
 from iaq.config import DataConfig, load_model_config
 from iaq.data import Prepared
-from iaq.results import prediction_path, read_predictions, to_frame, write_predictions
+from iaq.results import (
+    experts_complete,
+    prediction_path,
+    read_predictions,
+    to_frame,
+    write_predictions,
+)
 from iaq.utils import git_commit, now_iso, set_seed, trained_by
 
 METHODS: tuple[str, ...] = ("mean", "best", "weighted", "ridge", "kan_gate", "mlp_gate")
@@ -864,7 +870,7 @@ def _run_job(
         "experts": experts,
         "missing_experts": missing,
         "val_limitation": _VAL_LIMITATION,
-        "preliminary": "gnn" not in experts,
+        "preliminary": not experts_complete(experts),
         "n_contexts": fitted.n_contexts
         or len(np.unique(np.round(val_panel.context_raw, 6), axis=0)),
         "n_parameters": fitted.n_parameters,
