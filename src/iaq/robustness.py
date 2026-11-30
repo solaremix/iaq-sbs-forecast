@@ -17,6 +17,7 @@ Las predicciones van a ``results/predictions/robustness/`` y no entran en
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -351,7 +352,17 @@ def _predict_experts(
                     continue
                 key = (name, seed, horizon)
                 if key not in loaded:
-                    loaded[key] = _load_model(name, cfg, seed, horizon, windows)
+                    try:
+                        loaded[key] = _load_model(name, cfg, seed, horizon, windows)
+                    except (FileNotFoundError, ValueError, RuntimeError, OSError) as exc:
+                        print(
+                            f"{name} h={horizon} s={seed}: checkpoint no usable, no se reentrena "
+                            f"({exc.__class__.__name__})",
+                            file=sys.stderr,
+                        )
+                        loaded[key] = None
+                if loaded[key] is None:
+                    continue
                 frame = loaded[key].predict(failed)
                 path = write_predictions(
                     frame, folder, _metadata(name, horizon, seed, sensor, k, method)

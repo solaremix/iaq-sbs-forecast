@@ -21,6 +21,13 @@ def _test_windows(tmp_path):
     return prep, prep.window_set(1, "test")
 
 
+def test_checkpoint_dir_can_be_redirected(tmp_path, monkeypatch):
+    monkeypatch.setenv("IAQ_CHECKPOINT_DIR", str(tmp_path))
+    from iaq.training import checkpoint_dir
+
+    assert checkpoint_dir() == tmp_path
+
+
 def test_scenarios_keep_context_and_skip_last_valid_on_a_full_window():
     found = scenarios(30)
     assert len(found) == 18

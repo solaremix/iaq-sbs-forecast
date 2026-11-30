@@ -13,6 +13,7 @@ es ese mismo promedio.
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -131,6 +132,8 @@ class EarlyStop:
 
 
 def checkpoint_dir(root: Path | None = None) -> Path:
-    path = (root or Path(".")) / "checkpoints"
+    """Carpeta de pesos. ``IAQ_CHECKPOINT_DIR`` evita que un test pise las corridas."""
+    override = os.environ.get("IAQ_CHECKPOINT_DIR")
+    path = Path(override) if override else (root or Path(".")) / "checkpoints"
     path.mkdir(parents=True, exist_ok=True)
     return path
