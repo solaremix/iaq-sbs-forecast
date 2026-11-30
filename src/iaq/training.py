@@ -31,8 +31,8 @@ def target_mode(params: dict) -> str:
     return mode
 
 
-def _target_stats(windows: WindowSet) -> tuple[np.ndarray, np.ndarray]:
-    scaler = windows.prepared.scaler
+def target_stats(scaler) -> tuple[np.ndarray, np.ndarray]:
+    """Media y escala del escalador de train para los 4 objetivos."""
     idx = [scaler.columns.index(column) for column in TARGETS]
     mean = np.asarray(scaler.mean, dtype=np.float64)[idx]
     scale = np.asarray(scaler.scale, dtype=np.float64)[idx]
@@ -41,7 +41,7 @@ def _target_stats(windows: WindowSet) -> tuple[np.ndarray, np.ndarray]:
 
 def standardize(windows: WindowSet, values: np.ndarray) -> np.ndarray:
     """Pasa concentraciones en escala original al espacio del escalador de train."""
-    mean, scale = _target_stats(windows)
+    mean, scale = target_stats(windows.prepared.scaler)
     return (np.asarray(values, dtype=np.float64) - mean) / scale
 
 
@@ -64,7 +64,7 @@ def reconstruct(windows: WindowSet, output: np.ndarray, mode: str) -> np.ndarray
         raise ValueError(f"target_mode {mode!r} no es uno de {TARGET_MODES}")
     current = standardize(windows, windows.current_targets())
     future_z = output if mode == "level" else current + output
-    mean, scale = _target_stats(windows)
+    mean, scale = target_stats(windows.prepared.scaler)
     return future_z * scale + mean
 
 

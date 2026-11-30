@@ -41,6 +41,7 @@ from iaq.results import (
     to_frame,
     write_predictions,
 )
+from iaq.training import target_stats
 from iaq.utils import git_commit, now_iso, set_seed, trained_by
 
 METHODS: tuple[str, ...] = ("mean", "best", "weighted", "ridge", "kan_gate", "mlp_gate")
@@ -148,14 +149,14 @@ def temporal_split(
     sample_id: np.ndarray,
     segment_id: np.ndarray,
     *,
-    train_frac: float = 0.70,
-    gap: int = 30,
+    train_frac: float,
+    gap: int,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Corte temporal dentro de cada tramo, en el orden de ``sample_id``.
 
     Ajusta con el primer ``floor(train_frac · n)`` y elige con lo que queda tras
-    ``gap`` filas. Si esa cola queda vacía, el tramo entero entra al ajuste: un hueco
-    de 30 filas no cabe en los tramos cortos de val.
+    ``gap`` filas. Si esa cola queda vacía, el tramo entero entra al ajuste: el hueco no
+    cabe en los tramos cortos de val.
     """
     if not 0 < train_frac < 1:
         raise ValueError(f"train_frac debe estar en (0, 1), no {train_frac}")
@@ -181,7 +182,7 @@ def temporal_split(
 
 
 def _cv_mode(params: dict[str, Any]) -> str:
-    mode = str(params.get("cv", "temporal"))
+    mode = str(params["cv"])
     if mode not in {"temporal", "group"}:
         raise ValueError(f"cv debe ser 'temporal' o 'group', no {mode!r}")
     return mode
@@ -192,12 +193,9 @@ def iter_selection_folds(
 ) -> list[tuple[np.ndarray, np.ndarray]]:
     """Pliegues para elegir hiperparámetros. Vacío si no hay cola de selección."""
     if _cv_mode(params) == "group":
-        return list(iter_group_folds(segment_id, int(params.get("n_splits", 5))))
+        return list(iter_group_folds(segment_id, int(params["n_splits"])))
     train_idx, val_idx = temporal_split(
-        sample_id,
-        segment_id,
-        train_frac=float(params.get("train_frac", 0.70)),
-        gap=int(params.get("gap", 30)),
+        sample_id, segment_id, train_frac=float(params["train_frac"]), gap=int(params["gap"])
     )
     if len(val_idx) == 0:
         return []
@@ -206,14 +204,6 @@ def iter_selection_folds(
 
 def _standardize(values: np.ndarray, mean: np.ndarray, scale: np.ndarray) -> np.ndarray:
     return (values - mean) / scale
-
-
-def _target_stats(prepared: Prepared) -> tuple[np.ndarray, np.ndarray]:
-    scaler = prepared.scaler
-    idx = [scaler.columns.index(column) for column in TARGETS]
-    mean = np.asarray(scaler.mean, dtype=np.float64)[idx]
-    scale = np.asarray(scaler.scale, dtype=np.float64)[idx]
-    return mean, scale
 
 
 def _context_rows(prepared: Prepared, sample_ids: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -264,7 +254,7 @@ def load_expert_panel(
     order = np.argsort(ids.to_numpy(), kind="stable")
     ids_np = ids.to_numpy()[order]
     context, context_raw = _context_rows(prepared, ids_np)
-    mean, scale = _target_stats(prepared)
+    mean, scale = target_stats(prepared.scaler)
     preds = np.stack([wide.to_numpy(dtype=np.float64)[order] for wide in wides], axis=1)
     assert segments is not None
     return ExpertPanel(
@@ -364,7 +354,7 @@ class RidgeFusion:
 
     def __init__(self, params: dict[str, Any]) -> None:
         self.params = params
-        self.alphas = [float(alpha) for alpha in params.get("ridge_alphas", [1.0])]
+        self.alphas = [float(alpha) for alpha in params["ridge_alphas"]]
 
     def fit(self, panel: ExpertPanel) -> FusionResult:
         panel.require_val()
@@ -450,6 +440,48 @@ def _context_weight_rows(
     return rows
 
 
+_SPLINE_DEGREE = 3
+# El contexto llega estandarizado con el escalador de train: ±2 desviaciones cubren casi todo.
+_KNOT_RANGE = (-2.0, 2.0)
+
+
+def _kan_basis(context: np.ndarray, n_basis: int) -> np.ndarray:
+    """Base B-spline de cada variable de contexto: (n, variables, n_basis)."""
+    knots = open_uniform_knots(n_basis, _SPLINE_DEGREE, *_KNOT_RANGE)
+    columns = [bspline_basis(context[:, i], knots, _SPLINE_DEGREE) for i in range(context.shape[1])]
+    return np.stack(columns, axis=1)
+
+
+def _gate_logits(torch, kind: str, weights: dict, ids, context, basis):
+    if kind == "kan":
+        return torch.einsum("nib,oib->no", basis[ids], weights["coeff"]) + weights["bias"]
+    hidden = torch.relu(context[ids] @ weights["layer1.weight"].T + weights["layer1.bias"])
+    return hidden @ weights["layer2.weight"].T + weights["layer2.bias"]
+
+
+def _gate_penalty(kind: str, weights: dict):
+    if kind == "kan":
+        return weights["coeff"].pow(2).mean() + weights["bias"].pow(2).mean()
+    return sum(param.pow(2).mean() for param in weights.values()) / len(weights)
+
+
+def _gate_loss(torch, kind: str, weights: dict, ids, tensors: dict, l2: float):
+    """MAE sobre objetivos estandarizados de la mezcla softmax, más la penalización L2."""
+    logits = _gate_logits(torch, kind, weights, ids, tensors["context"], tensors["basis"])
+    preds, target = tensors["preds"][ids], tensors["target"][ids]
+    shaped = logits.reshape(len(ids), preds.shape[1], target.shape[1])
+    mix = (shaped - shaped.amax(dim=1, keepdim=True)).exp()
+    mix = mix / mix.sum(dim=1, keepdim=True)
+    z_pred = (preds - tensors["mean"]) / tensors["scale"]
+    z_true = (target - tensors["mean"]) / tensors["scale"]
+    loss = ((mix * z_pred).sum(dim=1) - z_true).abs().mean()
+    return loss + l2 * _gate_penalty(kind, weights)
+
+
+def _clone_state(weights: dict) -> dict[str, np.ndarray]:
+    return {name: param.detach().cpu().numpy().copy() for name, param in weights.items()}
+
+
 class GateFusion:
     """Compuerta contextual: mini-KAN de B-splines, o una MLP de tamaño parecido."""
 
@@ -469,16 +501,13 @@ class GateFusion:
         folds = iter_selection_folds(panel.sample_id, panel.segment_id, self.params)
         best_spec = grid[0]
         best_score = np.inf
-        best_epochs = int(self.params.get("gate_epochs", 40))
+        best_epochs = int(self.params["gate_epochs"])
         if folds:
             for spec in grid:
                 fold_scores = []
                 fold_epochs = []
                 for train_idx, val_idx in folds:
-                    state, score, epochs = self._train(
-                        torch, panel, train_idx, val_idx, spec, early_stop=True
-                    )
-                    del state
+                    _, score, epochs = self._train(torch, panel, train_idx, val_idx, spec)
                     fold_scores.append(score)
                     fold_epochs.append(epochs)
                 score = float(np.mean(fold_scores))
@@ -487,17 +516,9 @@ class GateFusion:
                     best_spec = spec
                     best_epochs = max(1, int(np.median(fold_epochs)))
         state, _, _ = self._train(
-            torch,
-            panel,
-            np.arange(len(panel.sample_id)),
-            None,
-            best_spec,
-            early_stop=False,
-            epochs=best_epochs,
+            torch, panel, np.arange(len(panel.sample_id)), None, best_spec, epochs=best_epochs
         )
-        weights = self._weights(torch, state, panel.context, panel)
-        n_params = int(sum(array.size for array in state.values()))
-        n_contexts = len(np.unique(np.round(panel.context_raw, 6), axis=0))
+        weights = self._weights(torch, state, panel)
         chosen: dict[str, Any] = {
             "state": state,
             "spec": best_spec,
@@ -508,8 +529,8 @@ class GateFusion:
             chosen["cv_mae"] = float(best_score)
         return FusionResult(
             self.name,
-            n_parameters=n_params,
-            n_contexts=n_contexts,
+            n_parameters=int(sum(array.size for array in state.values())),
+            n_contexts=_n_contexts(panel),
             chosen_=chosen,
             context_weights_=_context_weight_rows(
                 panel.context_raw,
@@ -524,21 +545,51 @@ class GateFusion:
     def predict(self, panel: ExpertPanel, fitted: FusionResult) -> np.ndarray:
         import torch
 
-        weights = self._weights(torch, fitted.chosen_["state"], panel.context, panel)
+        weights = self._weights(torch, fitted.chosen_["state"], panel)
         return np.einsum("nkj,nkj->nj", weights, panel.preds)
 
     def _grid(self) -> list[dict[str, float]]:
         if self.kind == "kan":
             return [
                 {"n_basis": int(basis), "l2": float(l2), "hidden": 0}
-                for basis in self.params.get("kan_bases", [4, 8])
-                for l2 in self.params.get("kan_l2", [0.01, 0.1])
+                for basis in self.params["kan_bases"]
+                for l2 in self.params["kan_l2"]
             ]
         return [
             {"n_basis": 0, "l2": float(l2), "hidden": int(hidden)}
-            for hidden in self.params.get("mlp_hidden", [8, 16])
-            for l2 in self.params.get("mlp_l2", [0.01, 0.1])
+            for hidden in self.params["mlp_hidden"]
+            for l2 in self.params["mlp_l2"]
         ]
+
+    def _init_weights(self, torch, n_inputs: int, n_out: int, spec: dict[str, float]) -> dict:
+        if self.kind == "kan":
+            return {
+                "coeff": torch.zeros((n_out, n_inputs, int(spec["n_basis"]))).requires_grad_(),
+                "bias": torch.zeros(n_out).requires_grad_(),
+            }
+        layer1 = torch.nn.Linear(n_inputs, int(spec["hidden"]))
+        layer2 = torch.nn.Linear(int(spec["hidden"]), n_out)
+        torch.nn.init.zeros_(layer2.weight)
+        torch.nn.init.zeros_(layer2.bias)
+        return {
+            "layer1.weight": layer1.weight,
+            "layer1.bias": layer1.bias,
+            "layer2.weight": layer2.weight,
+            "layer2.bias": layer2.bias,
+        }
+
+    def _tensors(self, torch, panel: ExpertPanel, n_basis: int) -> dict:
+        def as_tensor(values):
+            return torch.tensor(values, dtype=torch.float32)
+
+        return {
+            "context": as_tensor(panel.context),
+            "basis": as_tensor(_kan_basis(panel.context, n_basis)) if n_basis else None,
+            "preds": as_tensor(panel.preds),
+            "target": as_tensor(panel.y_true),
+            "mean": as_tensor(panel.target_mean),
+            "scale": as_tensor(panel.target_scale),
+        }
 
     def _train(
         self,
@@ -548,182 +599,63 @@ class GateFusion:
         val_idx: np.ndarray | None,
         spec: dict[str, float],
         *,
-        early_stop: bool,
         epochs: int | None = None,
     ):
+        """Con ``val_idx`` hace early stopping; sin él, entrena ``epochs`` épocas fijas."""
         set_seed(self.seed)
+        tensors = self._tensors(torch, panel, int(spec["n_basis"]))
         n_out = panel.preds.shape[1] * len(TARGETS)
-        context = torch.tensor(panel.context, dtype=torch.float32)
-        preds = torch.tensor(panel.preds, dtype=torch.float32)
-        target = torch.tensor(panel.y_true, dtype=torch.float32)
-        mean = torch.tensor(panel.target_mean, dtype=torch.float32)
-        scale = torch.tensor(panel.target_scale, dtype=torch.float32)
-        basis = None
-        if self.kind == "kan":
-            knots = open_uniform_knots(int(spec["n_basis"]), 3, -2.0, 2.0)
-            columns = [
-                bspline_basis(panel.context[:, i], knots, 3) for i in range(panel.context.shape[1])
-            ]
-            basis = torch.tensor(np.stack(columns, axis=1), dtype=torch.float32)
-            coeff = torch.zeros(
-                (n_out, panel.context.shape[1], int(spec["n_basis"])), dtype=torch.float32
-            )
-            bias = torch.zeros(n_out, dtype=torch.float32)
-            params = [coeff.requires_grad_(), bias.requires_grad_()]
-        else:
-            hidden = int(spec["hidden"])
-            layer1 = torch.nn.Linear(panel.context.shape[1], hidden)
-            layer2 = torch.nn.Linear(hidden, n_out)
-            torch.nn.init.zeros_(layer2.weight)
-            torch.nn.init.zeros_(layer2.bias)
-            params = list(layer1.parameters()) + list(layer2.parameters())
-            coeff = bias = None
-        optimizer = torch.optim.Adam(params, lr=float(self.params.get("gate_lr", 0.01)))
-        limit = int(epochs if epochs is not None else self.params.get("gate_epochs", 40))
-        patience = int(self.params.get("gate_patience", 8))
-        batch = int(self.params.get("batch_size", 512))
-        best_state = _clone_state(params)
+        weights = self._init_weights(torch, panel.context.shape[1], n_out, spec)
+        optimizer = torch.optim.Adam(weights.values(), lr=float(self.params["gate_lr"]))
+        limit = int(epochs if epochs is not None else self.params["gate_epochs"])
+        patience = int(self.params["gate_patience"])
+        batch = int(self.params["batch_size"])
+        best_state = _clone_state(weights)
         best_score = np.inf
-        wait = 0
         best_epoch = 1
+        wait = 0
         train_ids = torch.tensor(train_idx, dtype=torch.long)
+        val_ids = None if val_idx is None else torch.tensor(val_idx, dtype=torch.long)
         for epoch in range(1, limit + 1):
             order = train_ids[torch.randperm(len(train_ids))]
             for start in range(0, len(order), batch):
-                batch_ids = order[start : start + batch]
                 loss = _gate_loss(
-                    self.kind,
-                    batch_ids,
-                    context,
-                    basis,
-                    preds,
-                    target,
-                    mean,
-                    scale,
-                    params,
-                    float(spec["l2"]),
-                    coeff,
-                    bias,
-                    layer1 if self.kind == "mlp" else None,
-                    layer2 if self.kind == "mlp" else None,
+                    torch, self.kind, weights, order[start : start + batch], tensors, spec["l2"]
                 )
                 optimizer.zero_grad()
                 loss.backward()
                 optimizer.step()
-            if val_idx is None:
-                best_state = _clone_state(params)
+            if val_ids is None:
+                best_state = _clone_state(weights)
                 best_epoch = epoch
                 continue
             with torch.no_grad():
-                val_ids = torch.tensor(val_idx, dtype=torch.long)
-                score = float(
-                    _gate_loss(
-                        self.kind,
-                        val_ids,
-                        context,
-                        basis,
-                        preds,
-                        target,
-                        mean,
-                        scale,
-                        params,
-                        0.0,
-                        coeff,
-                        bias,
-                        layer1 if self.kind == "mlp" else None,
-                        layer2 if self.kind == "mlp" else None,
-                    )
-                )
+                score = float(_gate_loss(torch, self.kind, weights, val_ids, tensors, 0.0))
             if score < best_score - 1e-6:
                 best_score = score
                 best_epoch = epoch
-                best_state = _clone_state(params)
+                best_state = _clone_state(weights)
                 wait = 0
             else:
                 wait += 1
-                if early_stop and wait >= patience:
+                if wait >= patience:
                     break
         return best_state, best_score, best_epoch
 
-    def _weights(
-        self, torch, state: dict[str, np.ndarray], context: np.ndarray, panel: ExpertPanel
-    ):
+    def _weights(self, torch, state: dict[str, np.ndarray], panel: ExpertPanel) -> np.ndarray:
+        n_basis = state["coeff"].shape[-1] if self.kind == "kan" else 0
+        tensors = self._tensors(torch, panel, n_basis)
+        weights = {name: torch.tensor(array) for name, array in state.items()}
         with torch.no_grad():
-            ctx = torch.tensor(context, dtype=torch.float32)
-            if self.kind == "kan":
-                n_basis = state["coeff"].shape[-1]
-                knots = open_uniform_knots(n_basis, 3, -2.0, 2.0)
-                columns = [bspline_basis(context[:, i], knots, 3) for i in range(context.shape[1])]
-                basis = torch.tensor(np.stack(columns, axis=1), dtype=torch.float32)
-                coeff = torch.tensor(state["coeff"])
-                bias = torch.tensor(state["bias"])
-                logits = torch.einsum("nib,oib->no", basis, coeff) + bias
-            else:
-                layer1_w = torch.tensor(state["layer1.weight"])
-                layer1_b = torch.tensor(state["layer1.bias"])
-                layer2_w = torch.tensor(state["layer2.weight"])
-                layer2_b = torch.tensor(state["layer2.bias"])
-                hidden = torch.relu(ctx @ layer1_w.T + layer1_b)
-                logits = hidden @ layer2_w.T + layer2_b
-            shaped = logits.reshape(len(context), panel.preds.shape[1], len(TARGETS)).numpy()
+            logits = _gate_logits(
+                torch, self.kind, weights, slice(None), tensors["context"], tensors["basis"]
+            )
+        shaped = logits.reshape(len(panel.context), panel.preds.shape[1], len(TARGETS)).numpy()
         return _softmax(shaped)
 
 
-def _clone_state(params: list[Any]) -> dict[str, np.ndarray]:
-    names = ["coeff", "bias"] if len(params) == 2 and params[0].ndim == 3 else None
-    if names is not None:
-        cloned = {}
-        for name, param in zip(names, params, strict=True):
-            cloned[name] = param.detach().cpu().numpy().copy()
-        return cloned
-    keys = ["layer1.weight", "layer1.bias", "layer2.weight", "layer2.bias"]
-    cloned = {}
-    for key, param in zip(keys, params, strict=True):
-        cloned[key] = param.detach().cpu().numpy().copy()
-    return cloned
-
-
-def _gate_loss(
-    kind,
-    ids,
-    context,
-    basis,
-    preds,
-    target,
-    mean,
-    scale,
-    params,
-    l2: float,
-    coeff,
-    bias,
-    layer1,
-    layer2,
-):
-    if kind == "kan":
-        logits = torch_einsum_logits(basis, ids, coeff, bias)
-        penalty = coeff.pow(2).mean() + bias.pow(2).mean()
-    else:
-        hidden = torch_relu(context[ids] @ layer1.weight.T + layer1.bias)
-        logits = hidden @ layer2.weight.T + layer2.bias
-        penalty = sum(param.pow(2).mean() for param in params) / len(params)
-    k = preds.shape[1]
-    n_targets = target.shape[1]
-    shaped = logits.reshape(len(ids), k, n_targets)
-    shifted = shaped - shaped.amax(dim=1, keepdim=True)
-    weights = shifted.exp()
-    weights = weights / weights.sum(dim=1, keepdim=True)
-    z_pred = (preds[ids] - mean) / scale
-    z_true = (target[ids] - mean) / scale
-    mixed = (weights * z_pred).sum(dim=1)
-    return (mixed - z_true).abs().mean() + l2 * penalty
-
-
-def torch_einsum_logits(basis, ids, coeff, bias):
-    return __import__("torch").einsum("nib,oib->no", basis[ids], coeff) + bias
-
-
-def torch_relu(values):
-    return __import__("torch").relu(values)
+def _n_contexts(panel: ExpertPanel) -> int:
+    return len(np.unique(np.round(panel.context_raw, 6), axis=0))
 
 
 def _as_long(
@@ -751,17 +683,13 @@ def _as_long(
 
 
 def _fit_method(method: str, panel: ExpertPanel, params: dict[str, Any], seed: int, name: str):
-    if method == "mean":
-        return MeanFusion().fit(panel), MeanFusion()
-    if method == "best":
-        return BestFusion().fit(panel), BestFusion()
-    if method == "weighted":
-        return WeightedFusion().fit(panel), WeightedFusion()
-    if method == "ridge":
+    simple = {"mean": MeanFusion, "best": BestFusion, "weighted": WeightedFusion}
+    if method in simple:
+        model = simple[method]()
+    elif method == "ridge":
         model = RidgeFusion(params)
-        return model.fit(panel), model
-    kind = "kan" if method == "kan_gate" else "mlp"
-    model = GateFusion(kind, params, seed, name)
+    else:
+        model = GateFusion("kan" if method == "kan_gate" else "mlp", params, seed, name)
     return model.fit(panel), model
 
 
@@ -871,8 +799,7 @@ def _run_job(
         "missing_experts": missing,
         "val_limitation": _VAL_LIMITATION,
         "preliminary": not experts_complete(experts),
-        "n_contexts": fitted.n_contexts
-        or len(np.unique(np.round(val_panel.context_raw, 6), axis=0)),
+        "n_contexts": fitted.n_contexts or _n_contexts(val_panel),
         "n_parameters": fitted.n_parameters,
         "n_parameters_unit": "weights",
         "device": "cpu",
@@ -885,6 +812,4 @@ def _run_job(
             key: value for key, value in fitted.chosen_.items() if key not in {"models", "state"}
         },
     }
-    if isinstance(model, RidgeFusion):
-        metadata["chosen"] = {"alphas": fitted.chosen_["alphas"], "cv": fitted.chosen_["cv"]}
     return write_predictions(frame, root, metadata)
