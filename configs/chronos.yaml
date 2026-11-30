@@ -10,4 +10,3 @@ params:
   future_covariates: false
   model_id: amazon/chronos-2
   batch_size: 256
-  synthetic_freq: s
