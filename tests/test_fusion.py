@@ -14,6 +14,7 @@ from iaq.fusion import (
     iter_group_folds,
     open_uniform_knots,
     resolve_experts,
+    temporal_split,
 )
 from iaq.fusion import _run_job as run_job
 from iaq.results import validate
@@ -58,6 +59,19 @@ def test_bspline_basis_partitions_unity():
     basis = bspline_basis(x, knots, 3)
     assert basis.shape == (21, 6)
     assert np.allclose(basis.sum(axis=1), 1.0)
+
+
+def test_temporal_split_keeps_a_gap_and_short_segments_in_train():
+    sample_id = np.arange(220)
+    segment = np.array([0] * 20 + [1] * 200)
+    train, val = temporal_split(sample_id, segment, train_frac=0.70, gap=30)
+    assert set(range(20)).issubset(set(train.tolist()))
+    assert set(range(20)).isdisjoint(set(val.tolist()))
+    seg_train = train[train >= 20]
+    seg_val = val[val >= 20]
+    assert len(seg_train) == int(np.floor(0.70 * 200))
+    assert seg_train.max() + 30 <= seg_val.min()
+    assert set(seg_train.tolist()).isdisjoint(set(seg_val.tolist()))
 
 
 def test_group_folds_do_not_mix_segments():
@@ -140,6 +154,7 @@ def test_gate_selects_the_perfect_expert_in_each_context():
 
     panel = _panel("val", perfect="by_context", n=80, n_segments=8)
     params = {
+        "cv": "group",
         "n_splits": 4,
         "gate_epochs": 80,
         "gate_patience": 30,
@@ -159,6 +174,36 @@ def test_gate_selects_the_perfect_expert_in_each_context():
         }
         assert weights[(-1.5, "sigkan")] > 0.9
         assert weights[(1.5, "chronos")] > 0.9
+
+
+def test_temporal_cv_learns_the_expert_of_each_context():
+    pytest.importorskip("torch")
+    from iaq.fusion import GateFusion
+
+    panel = _panel("val", perfect="by_context", n=400, n_segments=2)
+    params = {
+        "cv": "temporal",
+        "train_frac": 0.70,
+        "gap": 30,
+        "gate_epochs": 80,
+        "gate_patience": 25,
+        "gate_lr": 0.08,
+        "batch_size": 128,
+        "kan_bases": [6],
+        "kan_l2": [0.0],
+        "mlp_hidden": [8],
+        "mlp_l2": [0.0],
+    }
+    fitted = GateFusion("kan", params, seed=0, name="fusion_kan_gate").fit(panel)
+    assert fitted.chosen_["cv"] == "temporal"
+    assert fitted.chosen_["epochs"] >= 1
+    weights = {
+        (row["People density"], row["expert"]): row["weight"]
+        for row in fitted.context_weights_
+        if row["target"] == "CO2"
+    }
+    assert weights[(-1.5, "sigkan")] > 0.9
+    assert weights[(1.5, "chronos")] > 0.9
 
 
 def test_format_roundtrip_uses_pandera(tmp_path, monkeypatch):
