@@ -114,6 +114,7 @@ usar `ForecastModel._to_long` o `results.to_frame`.
 | `models/gnn.py` | implementado | GAT, grafo aprendido; se corre con `scripts/run_model.sh gnn` |
 | `models/chronos.py` | implementado | `Chronos2Pipeline` zero-shot, mediana en t + h, semilla 0 |
 | `fusion.py` + `iaq fuse` | implementado | media, mejor experto, pesos, ridge y compuertas KAN/MLP; grilla con corte temporal dentro del tramo de val |
+| `complementarity.py` + `iaq complement` | implementado | correlaciones de error, tramo ganador y techo del oráculo; re-ejecutable al llegar la GNN |
 
 ## Tuning (`iaq tune`)
 
