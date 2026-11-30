@@ -138,6 +138,16 @@ class LightGBMModel(ForecastModel):
             if not path.exists():
                 raise FileNotFoundError(f"no hay checkpoint {path.name}; no se reentrena")
             loaded.append(_SavedBooster(path))
+        expected = (
+            len(params["lags"]) * len(INPUTS)
+            + len(params["window_stats"]) * len(INPUTS)
+            + len(CONTEXT)
+        )
+        found = loaded[0]._booster.num_feature()
+        if found != expected:
+            raise ValueError(
+                f"checkpoint h={horizon} tiene {found} features y la config arma {expected}"
+            )
         self.models_ = loaded
         self.device = "cpu"
 

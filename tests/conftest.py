@@ -33,9 +33,11 @@ MACHINE_ENV = (
 
 
 @pytest.fixture(autouse=True)
-def _isolate_machine_env(monkeypatch):
+def _isolate_machine_env(tmp_path, monkeypatch):
     for name in MACHINE_ENV:
         monkeypatch.delenv(name, raising=False)
+    # Los expertos de prueba guardan pesos. Sin esto pisan checkpoints/ de las corridas reales.
+    monkeypatch.setenv("IAQ_CHECKPOINT_DIR", str(tmp_path / "checkpoints"))
 
 
 def make_raw(segment_lengths: list[int], seed: int = 0) -> pd.DataFrame:
