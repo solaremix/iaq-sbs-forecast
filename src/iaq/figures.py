@@ -16,6 +16,7 @@ import scienceplots  # noqa: F401  (registra los estilos "science")
 import seaborn as sns
 
 from iaq.columns import TARGETS
+from iaq.results import experts_complete
 from iaq.risk import LEVEL_NAMES
 
 STYLE = ["science", "no-latex", "grid"]
@@ -118,7 +119,7 @@ def fusion_gain(conc: pd.DataFrame, out: Path, split: str = "test") -> Path | No
     experts = sorted(model for model in ("sigkan", "chronos", "gnn") if model in set(sub["model"]))
     if not fusions or not experts:
         return None
-    preliminar = "gnn" not in set(sub["model"])
+    preliminar = not experts_complete(sub["model"])
     with plt.style.context(STYLE):
         fig, axes = plt.subplots(2, 2, figsize=(7, 5), sharex=True)
         for ax, target in zip(axes.flat, TARGETS, strict=True):
@@ -206,7 +207,7 @@ def make_figures(
         if gain is not None:
             paths.append(gain)
     if metadata is not None:
-        preliminar = "gnn" not in set(conc["model"])
+        preliminar = not experts_complete(conc["model"])
         weights = fusion_gate_weights(metadata, out_dir / "fusion_gate_weights.png", preliminar)
         if weights is not None:
             paths.append(weights)

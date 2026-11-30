@@ -57,7 +57,14 @@ uv run iaq complement                              # complementariedad; suma la 
 uv run iaq robustness                             # falla de sensor en test; no reentrena
 uv run iaq evaluate                                # tablas → results/tables/, figuras → results/figures/
 uv run iaq evaluate --notion                       # además publica en Notion (requiere .env)
+bash scripts/refresh_with_gnn.sh                   # cuando ya están las predicciones de la GNN
 ```
+
+`scripts/refresh_with_gnn.sh` rehace, sin entrenar, la fusión (`iaq fuse --all-methods --all`,
+sin `--allow-missing`), la complementariedad, la falla de sensor de la GNN y de las fusiones,
+`results/tables/robustness.csv` y `iaq evaluate`. Exige
+`results/predictions/gnn/h{1,10,30}_s{0..4}.parquet` y `checkpoints/gnn_h{1,10,30}_s{0..4}.pt`.
+Las tablas dejan de decir PRELIMINAR solo cuando están SigKAN, la GNN y Chronos-2.
 
 Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn` y `chronos`. Cada uno tiene su
 `configs/<modelo>.yaml`; el protocolo de datos está en `configs/data.yaml`. `iaq fuse`

@@ -107,6 +107,9 @@ def test_gnn_fit_predict_correlation_and_cpu_determinism(synthetic_raw, cfg):
     prep = prepare_data(synthetic_raw, cfg)
     again.fit(prep.window_set(1, "train"), prep.window_set(1, "val"))
     np.testing.assert_allclose(model.predict_array(val), again.predict_array(val), atol=1e-5)
+    reloaded = GNNModel(ModelConfig(name="gnn", params=GNN_PARAMS), seed=0)
+    reloaded.load_checkpoint(1, prep.window_set(1, "val"))
+    np.testing.assert_allclose(model.predict_array(val), reloaded.predict_array(val), atol=1e-5)
 
 
 def test_chronos_fake_pipeline_matches_persistence_and_skips_future(synthetic_raw, cfg):

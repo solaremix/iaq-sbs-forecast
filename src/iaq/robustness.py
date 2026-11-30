@@ -1,9 +1,11 @@
 """Falla de un sensor en las últimas filas de la ventana. Solo se infiere en test.
 
-No se reentrena: persistencia no tiene parámetros, LightGBM y SigKAN cargan el
-checkpoint, y Chronos-2 solo descarga el modelo zero-shot. Cada modelo corre en
-su propio proceso: LightGBM y torch traen OpenMP distinto y en el mismo proceso
-se bloquean. La fusión se reajusta
+No se reentrena: persistencia no tiene parámetros; LightGBM, SigKAN y la GNN
+cargan el checkpoint; Chronos-2 solo descarga el modelo zero-shot. El barrido
+por defecto no incluye la GNN: ``scripts/refresh_with_gnn.sh`` la pide cuando
+ya hay predicciones y checkpoints. Cada modelo corre en su propio proceso:
+LightGBM y torch traen OpenMP distinto y en el mismo proceso se bloquean. La
+fusión se reajusta
 con la validación limpia (el mismo protocolo) y se aplica a los pronósticos de
 test ya degradados. El contexto no se toca.
 
@@ -29,11 +31,12 @@ from iaq.config import DataConfig, ModelConfig
 from iaq.data import Prepared, WindowSet
 from iaq.figures import STYLE, _save
 from iaq.metrics import macro_f1, mae
-from iaq.results import prediction_path, read_predictions, write_predictions
+from iaq.results import experts_complete, prediction_path, read_predictions, write_predictions
 from iaq.risk import risk_level
 
 SENSORS: tuple[str, ...] = ("CO2", "TVOC", "PM2.5", "PM10", "Temperature", "Humidity")
 _MODELS = ("persistence", "lightgbm", "sigkan", "chronos")
+_LOADABLE = (*_MODELS, "gnn")
 RUNS: tuple[str, ...] = (*_MODELS, "fusion")
 _SLUG = {
     "CO2": "co2",
@@ -44,6 +47,13 @@ _SLUG = {
     "Humidity": "humidity",
 }
 _NOTE = "PRELIMINAR: sin GNN. Inferencia en test; no se reentrenó."
+
+
+def public_note(models: set[str]) -> str:
+    """Vacío solo con los tres expertos. Hasta entonces la tabla sigue siendo preliminar."""
+    if experts_complete(models):
+        return ""
+    return _NOTE
 
 
 def scenarios(window_length: int) -> list[tuple[str, int, str]]:
@@ -171,6 +181,7 @@ def degradation_table(
     ``robust`` trae columnas ``sensor``, ``k`` e ``imputation``. Ambas tablas son de test.
     """
     rows = []
+    note = public_note(set(robust["model"].astype(str)))
     group_cols = ["model", "horizon", "seed", "sensor", "k", "imputation"]
     for key, group in robust.groupby(group_cols, sort=True):
         model, horizon, seed, sensor, k, method = key
@@ -214,7 +225,7 @@ def degradation_table(
                     "macro_f1": f1,
                     "macro_f1_clean": f1_clean,
                     "macro_f1_delta": f1 - f1_clean,
-                    "note": _NOTE,
+                    "note": note,
                 }
             )
     return pd.DataFrame(rows)
@@ -225,7 +236,7 @@ def degradation_figure(table: pd.DataFrame, out: Path) -> Path | None:
     piece = table[table["horizon"] == 10]
     if piece.empty:
         return None
-    models = [name for name in (*_MODELS, "fusion_kan_gate") if name in set(piece["model"])]
+    models = [name for name in (*_LOADABLE, "fusion_kan_gate") if name in set(piece["model"])]
     with plt.style.context(STYLE):
         fig, axes = plt.subplots(2, 2, figsize=(8, 6), sharex=True)
         for row, k in enumerate((10, 30)):
@@ -238,7 +249,10 @@ def degradation_figure(table: pd.DataFrame, out: Path) -> Path | None:
         handles, labels = axes[0, 0].get_legend_handles_labels()
         if handles:
             fig.legend(handles, labels, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.08))
-        fig.suptitle("PRELIMINAR (sin GNN) — falla de un sensor en test, h=10")
+        title = "Falla de un sensor en test, h=10"
+        if public_note(set(piece["model"].astype(str))):
+            title = "PRELIMINAR (sin GNN) — falla de un sensor en test, h=10"
+        fig.suptitle(title)
         fig.tight_layout()
         return _save(fig, out)
 
@@ -290,6 +304,12 @@ def _load_model(name: str, cfg: ModelConfig, seed: int, horizon: int, windows: W
         model = ChronosModel(cfg, seed)
         model.fit(windows, windows)  # solo carga Chronos2Pipeline
         return model
+    if name == "gnn":
+        from iaq.models.gnn import GNNModel
+
+        model = GNNModel(cfg, seed)
+        model.load_checkpoint(horizon, windows)
+        return model
     raise ValueError(f"modelo {name!r} no entra en la prueba de robustez")
 
 
@@ -297,7 +317,7 @@ def _jobs(data_cfg: DataConfig, configs_dir: Path, only: str) -> list[tuple[str,
     from iaq.config import load_model_config
     from iaq.train import model_seeds
 
-    if only not in _MODELS:
+    if only not in _LOADABLE:
         raise ValueError(f"modelo {only!r} no entra en la prueba de robustez")
     cfg = load_model_config(only, configs_dir)
     return [(only, seed, cfg) for seed in model_seeds(cfg, data_cfg)]

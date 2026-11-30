@@ -12,7 +12,7 @@ import pandas as pd
 from iaq.config import DataConfig
 from iaq.figures import make_figures
 from iaq.metrics import concentration_metrics, dm_table, risk_frame, risk_metrics
-from iaq.results import list_prediction_files, read_all_predictions, read_metadata
+from iaq.results import experts_complete, list_prediction_files, read_all_predictions, read_metadata
 
 
 @dataclass
@@ -104,7 +104,7 @@ def fusion_summary(concentration: pd.DataFrame) -> pd.DataFrame:
         for model in concentration["model"].unique()
         if model not in fusions and model != "persistence"
     ]
-    note = "PRELIMINAR: sin GNN" if "gnn" not in set(concentration["model"]) else ""
+    note = "" if experts_complete(concentration["model"]) else "PRELIMINAR: sin GNN"
     for model in fusions:
         sub = concentration[concentration["model"] == model]
         grouped = sub.groupby(["split", "target", "horizon"], sort=True)
