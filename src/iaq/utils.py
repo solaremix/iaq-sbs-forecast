@@ -12,8 +12,12 @@ from pathlib import Path
 import numpy as np
 
 
-def set_seed(seed: int) -> None:
-    """Fija semillas de Python, NumPy y (si está instalado) PyTorch, en modo determinista."""
+def set_seed(seed: int, torch_threads: int | None = None) -> None:
+    """Fija semillas de Python, NumPy y (si está instalado) PyTorch, en modo determinista.
+
+    ``torch_threads`` llama a ``torch.set_num_threads``. Con otra cantidad de hilos
+    el mismo modelo y la misma semilla no reproducen el resultado.
+    """
     os.environ["PYTHONHASHSEED"] = str(seed)
     random.seed(seed)
     np.random.seed(seed)  # noqa: NPY002 - semilla global para librerías de terceros
@@ -22,8 +26,19 @@ def set_seed(seed: int) -> None:
     except ImportError:
         return
     torch.manual_seed(seed)
+    if torch_threads is not None:
+        torch.set_num_threads(int(torch_threads))
     os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     torch.use_deterministic_algorithms(True, warn_only=True)
+
+
+def torch_num_threads() -> int | None:
+    """Hilos que PyTorch está usando, o ``None`` si no está instalado."""
+    try:
+        import torch
+    except ImportError:
+        return None
+    return int(torch.get_num_threads())
 
 
 def sha256_file(path: Path, chunk: int = 1 << 20) -> str:

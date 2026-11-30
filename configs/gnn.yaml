@@ -8,6 +8,8 @@ implemented: true
 params:
   target_mode: delta
   device: cpu
+  # Las corridas publicadas usaron 6 hilos. Otra cantidad cambia el resultado.
+  torch_threads: 6
   n_trials: 20
   tune_horizons: [10, 30]
   pruner: median

@@ -95,7 +95,8 @@ def tune_one(
 
     def objective(trial) -> float:
         params = suggest(trial, dict(model_cfg.params))
-        set_seed(0)
+        threads = params.get("torch_threads")
+        set_seed(0, None if threads is None else int(threads))
         model = get_model_class(model_name)(ModelConfig(name=model_name, params=params), seed=0)
         model.optuna_trial = trial
         try:

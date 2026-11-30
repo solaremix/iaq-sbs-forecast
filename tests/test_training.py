@@ -135,6 +135,27 @@ def test_materialize_keeps_flow_lists(tmp_path):
     assert "frozen_by_horizon" not in cfg.params
 
 
+def test_run_metadata_records_torch_threads(synthetic_raw, tmp_path, monkeypatch):
+    torch = pytest.importorskip("torch")
+    monkeypatch.setenv("IAQ_TRAINED_BY", "tester")
+    configs = tmp_path / "configs"
+    configs.mkdir()
+    (configs / "persistence.yaml").write_text(
+        "name: persistence\nseeds: [0]\nimplemented: true\nparams:\n  torch_threads: 3\n",
+        encoding="utf-8",
+    )
+    from iaq.data import prepare_data
+    from iaq.results import read_metadata
+    from iaq.train import train_one
+    from tests.conftest import make_cfg
+
+    cfg = make_cfg(tmp_path)
+    path = train_one("persistence", 1, 0, cfg, prepare_data(synthetic_raw, cfg), configs)
+    recorded = read_metadata(path)["torch_threads"]
+    assert recorded == 3
+    assert recorded == torch.get_num_threads()
+
+
 def test_trials_remaining_stops_at_the_target():
     from iaq.tune import trials_remaining
 
@@ -151,6 +172,7 @@ def test_tune_budget_matches_the_decision():
         model = load_model_config(name)
         assert tune_horizons(model, (1, 10, 30)) == [10, 30]
         assert model.params["device"] == "cpu"
+        assert model.params["torch_threads"] == 6
         assert model.params["n_trials"] == 20
         assert model.params["epochs"] == 40
         assert model.params["patience"] == 8

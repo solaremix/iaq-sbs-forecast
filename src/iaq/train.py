@@ -9,7 +9,7 @@ from iaq.config import DataConfig, ModelConfig, load_model_config
 from iaq.data import Prepared
 from iaq.models import get_model_class
 from iaq.results import write_predictions
-from iaq.utils import git_commit, now_iso, set_seed, trained_by
+from iaq.utils import git_commit, now_iso, set_seed, torch_num_threads, trained_by
 
 
 def model_seeds(model_cfg: ModelConfig, data_cfg: DataConfig) -> tuple[int, ...]:
@@ -31,7 +31,8 @@ def train_one(
     if seed not in allowed:
         raise ValueError(f"{model_name}: semilla {seed} no está en {allowed}")
     who = trained_by()
-    set_seed(seed)
+    threads = model_cfg.params.get("torch_threads")
+    set_seed(seed, None if threads is None else int(threads))
     model = get_model_class(model_name)(model_cfg, seed=seed)
     started = time.perf_counter()
     model.fit(prepared.window_set(horizon, "train"), prepared.window_set(horizon, "val"))
@@ -53,6 +54,7 @@ def train_one(
         "n_parameters_unit": getattr(model, "n_parameters_unit", None),
         "device": getattr(model, "device", None),
         "target_mode": model_cfg.params.get("target_mode"),
+        "torch_threads": torch_num_threads(),
         "library_versions": getattr(model, "library_versions", {}),
         "determinism_note": getattr(model, "determinism_note", None),
         "data_fingerprint": data_cfg.fingerprint(),
