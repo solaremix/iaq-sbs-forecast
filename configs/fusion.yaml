@@ -1,7 +1,8 @@
 # Se ajusta solo con las predicciones de validación de los expertos.
 # Esas predicciones son algo optimistas: los expertos usaron val para early stopping.
-# El contexto tiene pocos valores distintos, así que la compuerta lleva penalización L2
-# elegida por GroupKFold dentro de val. La mini-KAN es propia (B-splines en torch).
+# El contexto casi identifica al tramo, y el test sigue en los mismos tramos. Por eso la
+# grilla usa un corte temporal dentro de cada tramo de val (cv: temporal), no GroupKFold.
+# La mini-KAN es propia (B-splines en torch). La penalización L2 sigue en la grilla.
 name: fusion
 implemented: true
 params:
@@ -11,6 +12,9 @@ params:
     - Normal ventilation
     - Natural ventilation
     - Door open
+  cv: temporal
+  train_frac: 0.70
+  gap: 30
   n_splits: 5
   gate_epochs: 40
   gate_patience: 8

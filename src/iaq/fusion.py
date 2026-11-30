@@ -6,8 +6,17 @@ filas de validación: las predicciones de test se leen después, ya con el model
 para escribir el formato fijo.
 
 Los expertos usaron validación para early stopping, así que sus pronósticos de val son
-algo optimistas y la fusión hereda ese sesgo. El contexto toma pocos valores distintos;
-las compuertas se regularizan con una penalización L2 elegida por GroupKFold.
+algo optimistas y la fusión hereda ese sesgo. El contexto toma pocos valores distintos
+y casi identifica al tramo, porque el tramo se define por el contexto. El test recorre
+los mismos tramos que val, más adelante en el tiempo. Por eso la grilla no usa GroupKFold
+por tramo: ese pliegue puntúa contextos que la fusión no verá en test y corta el
+entrenamiento en las primeras épocas. El corte por defecto es temporal dentro de cada
+tramo de val: el primer 70 % ajusta, se saltan 30 filas (el horizonte máximo) y el resto
+elige la grilla, las épocas y el alpha de ridge. Un tramo demasiado corto para dejar cola
+después del hueco se queda entero en el ajuste. Luego se reajusta con todo val.
+
+Los pesos de ``fusion_weighted`` y el experto de ``fusion_best`` no tienen grilla: se
+ajustan con todo val. ``cv: group`` deja disponible el GroupKFold anterior.
 """
 
 from __future__ import annotations
@@ -129,6 +138,66 @@ def iter_group_folds(groups: np.ndarray, n_splits: int):
     yield from folder.split(index, groups=groups)
 
 
+def temporal_split(
+    sample_id: np.ndarray,
+    segment_id: np.ndarray,
+    *,
+    train_frac: float = 0.70,
+    gap: int = 30,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Corte temporal dentro de cada tramo, en el orden de ``sample_id``.
+
+    Ajusta con el primer ``floor(train_frac · n)`` y elige con lo que queda tras
+    ``gap`` filas. Si esa cola queda vacía, el tramo entero entra al ajuste: un hueco
+    de 30 filas no cabe en los tramos cortos de val.
+    """
+    if not 0 < train_frac < 1:
+        raise ValueError(f"train_frac debe estar en (0, 1), no {train_frac}")
+    if gap < 0:
+        raise ValueError(f"gap no puede ser negativo, no {gap}")
+    sample_id = np.asarray(sample_id)
+    segment_id = np.asarray(segment_id)
+    train_parts: list[np.ndarray] = []
+    val_parts: list[np.ndarray] = []
+    for segment in np.unique(segment_id):
+        idx = np.flatnonzero(segment_id == segment)
+        order = idx[np.argsort(sample_id[idx], kind="stable")]
+        cut = int(np.floor(train_frac * len(order)))
+        val_start = cut + int(gap)
+        if cut <= 0 or val_start >= len(order):
+            train_parts.append(order)
+            continue
+        train_parts.append(order[:cut])
+        val_parts.append(order[val_start:])
+    train_idx = np.concatenate(train_parts) if train_parts else np.array([], dtype=int)
+    val_idx = np.concatenate(val_parts) if val_parts else np.array([], dtype=int)
+    return train_idx, val_idx
+
+
+def _cv_mode(params: dict[str, Any]) -> str:
+    mode = str(params.get("cv", "temporal"))
+    if mode not in {"temporal", "group"}:
+        raise ValueError(f"cv debe ser 'temporal' o 'group', no {mode!r}")
+    return mode
+
+
+def iter_selection_folds(
+    sample_id: np.ndarray, segment_id: np.ndarray, params: dict[str, Any]
+) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Pliegues para elegir hiperparámetros. Vacío si no hay cola de selección."""
+    if _cv_mode(params) == "group":
+        return list(iter_group_folds(segment_id, int(params.get("n_splits", 5))))
+    train_idx, val_idx = temporal_split(
+        sample_id,
+        segment_id,
+        train_frac=float(params.get("train_frac", 0.70)),
+        gap=int(params.get("gap", 30)),
+    )
+    if len(val_idx) == 0:
+        return []
+    return [(train_idx, val_idx)]
+
+
 def _standardize(values: np.ndarray, mean: np.ndarray, scale: np.ndarray) -> np.ndarray:
     return (values - mean) / scale
 
@@ -245,7 +314,10 @@ class BestFusion:
 
 
 class WeightedFusion:
-    """Pesos del símplex por objetivo, minimizando el MAE de validación."""
+    """Pesos del símplex por objetivo, minimizando el MAE de todo val.
+
+    No hay grilla: el corte temporal no elige estos pesos.
+    """
 
     name = "fusion_weighted"
 
@@ -280,13 +352,13 @@ class WeightedFusion:
 
 
 class RidgeFusion:
-    """Stacking ridge por objetivo. El alpha se elige con GroupKFold dentro de val."""
+    """Stacking ridge por objetivo. El alpha se elige con el corte de ``params['cv']``."""
 
     name = "fusion_ridge"
 
-    def __init__(self, alphas: list[float], n_splits: int) -> None:
-        self.alphas = [float(alpha) for alpha in alphas]
-        self.n_splits = int(n_splits)
+    def __init__(self, params: dict[str, Any]) -> None:
+        self.params = params
+        self.alphas = [float(alpha) for alpha in params.get("ridge_alphas", [1.0])]
 
     def fit(self, panel: ExpertPanel) -> FusionResult:
         panel.require_val()
@@ -295,7 +367,7 @@ class RidgeFusion:
         for j in range(panel.y_true.shape[1]):
             features = panel.preds[:, :, j]
             target = panel.y_true[:, j]
-            alpha = self._select_alpha(features, target, panel.segment_id)
+            alpha = self._select_alpha(features, target, panel.sample_id, panel.segment_id)
             model = Ridge(alpha=alpha)
             model.fit(features, target)
             models.append(model)
@@ -303,7 +375,7 @@ class RidgeFusion:
         return FusionResult(
             self.name,
             n_parameters=sum(model.n_features_in_ + int(model.fit_intercept) for model in models),
-            chosen_={"alphas": chosen, "models": models},
+            chosen_={"alphas": chosen, "models": models, "cv": _cv_mode(self.params)},
         )
 
     def predict(self, panel: ExpertPanel, fitted: FusionResult) -> np.ndarray:
@@ -312,8 +384,14 @@ class RidgeFusion:
             [model.predict(panel.preds[:, :, j]) for j, model in enumerate(models)]
         )
 
-    def _select_alpha(self, features: np.ndarray, target: np.ndarray, groups: np.ndarray) -> float:
-        folds = list(iter_group_folds(groups, self.n_splits))
+    def _select_alpha(
+        self,
+        features: np.ndarray,
+        target: np.ndarray,
+        sample_id: np.ndarray,
+        groups: np.ndarray,
+    ) -> float:
+        folds = iter_selection_folds(sample_id, groups, self.params)
         if not folds:
             return self.alphas[0]
         scores = []
@@ -382,7 +460,7 @@ class GateFusion:
 
         panel.require_val()
         grid = self._grid()
-        folds = list(iter_group_folds(panel.segment_id, int(self.params.get("n_splits", 5))))
+        folds = iter_selection_folds(panel.sample_id, panel.segment_id, self.params)
         best_spec = grid[0]
         best_score = np.inf
         best_epochs = int(self.params.get("gate_epochs", 40))
@@ -414,7 +492,12 @@ class GateFusion:
         weights = self._weights(torch, state, panel.context, panel)
         n_params = int(sum(array.size for array in state.values()))
         n_contexts = len(np.unique(np.round(panel.context_raw, 6), axis=0))
-        chosen: dict[str, Any] = {"state": state, "spec": best_spec, "epochs": best_epochs}
+        chosen: dict[str, Any] = {
+            "state": state,
+            "spec": best_spec,
+            "epochs": best_epochs,
+            "cv": _cv_mode(self.params),
+        }
         if np.isfinite(best_score):
             chosen["cv_mae"] = float(best_score)
         return FusionResult(
@@ -669,7 +752,7 @@ def _fit_method(method: str, panel: ExpertPanel, params: dict[str, Any], seed: i
     if method == "weighted":
         return WeightedFusion().fit(panel), WeightedFusion()
     if method == "ridge":
-        model = RidgeFusion(params.get("ridge_alphas", [1.0]), int(params.get("n_splits", 5)))
+        model = RidgeFusion(params)
         return model.fit(panel), model
     kind = "kan" if method == "kan_gate" else "mlp"
     model = GateFusion(kind, params, seed, name)
@@ -789,6 +872,7 @@ def _run_job(
         "device": "cpu",
         "fit_seconds": fit_seconds,
         "predict_seconds": predict_seconds,
+        "cv": _cv_mode(params),
         "target_mode": "level",
         "gate_weights": fitted.context_weights_,
         "chosen": {
@@ -796,5 +880,5 @@ def _run_job(
         },
     }
     if isinstance(model, RidgeFusion):
-        metadata["chosen"] = {"alphas": fitted.chosen_["alphas"]}
+        metadata["chosen"] = {"alphas": fitted.chosen_["alphas"], "cv": fitted.chosen_["cv"]}
     return write_predictions(frame, root, metadata)

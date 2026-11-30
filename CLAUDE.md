@@ -113,7 +113,7 @@ usar `ForecastModel._to_long` o `results.to_frame`.
 | `models/sigkan.py` | implementado | `SigKAN(unit, sig_level=2)` + Flatten + Dense(4), backend torch |
 | `models/gnn.py` | implementado | GAT, grafo aprendido; se corre con `scripts/run_model.sh gnn` |
 | `models/chronos.py` | implementado | `Chronos2Pipeline` zero-shot, mediana en t + h, semilla 0 |
-| `fusion.py` + `iaq fuse` | implementado | media, mejor experto, pesos, ridge y compuertas KAN/MLP; ajustadas en val |
+| `fusion.py` + `iaq fuse` | implementado | media, mejor experto, pesos, ridge y compuertas KAN/MLP; grilla con corte temporal dentro del tramo de val |
 
 ## Tuning (`iaq tune`)
 
