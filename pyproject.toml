@@ -77,7 +77,6 @@ models = [
     "keras>=3",
     "lightgbm>=4.7.0",
     "optuna>=5.1.0",
-    "pykan>=0.2.8",
     "sigkan>=0.2.0",
     "torch>=2.15.0",
     "torch-geometric>=2.8.1",
