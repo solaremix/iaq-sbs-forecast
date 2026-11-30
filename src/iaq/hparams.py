@@ -63,8 +63,19 @@ def resolve_params(params: dict[str, Any], horizon: int) -> dict[str, Any]:
     return chosen
 
 
-def freeze_params(path: Path, best: dict[str, Any], horizon: int, *, reuse_for_all: bool) -> None:
-    """Escribe el mejor trial. ``reuse_for_all`` lo deja en la raíz del YAML."""
+def freeze_params(
+    path: Path,
+    best: dict[str, Any],
+    horizon: int,
+    *,
+    reuse_for_all: bool,
+    also_horizons: list[int] | None = None,
+) -> None:
+    """Escribe el mejor trial. ``reuse_for_all`` lo deja en la raíz del YAML.
+
+    ``also_horizons`` copia el mismo trial a horizontes que no se tunean (h = 1
+    reutiliza el de h = 10). Así el bloque cubre todos los horizontes de entrenamiento.
+    """
     text = path.read_text(encoding="utf-8")
     if reuse_for_all:
         for key, value in best.items():
@@ -74,6 +85,8 @@ def freeze_params(path: Path, best: dict[str, Any], horizon: int, *, reuse_for_a
     current = yaml.safe_load(text) or {}
     stored = dict((current.get("params") or {}).get("frozen_by_horizon") or {})
     stored[int(horizon)] = dict(best)
+    for extra in also_horizons or []:
+        stored[int(extra)] = dict(best)
     text = _strip_block(text).rstrip() + "\n"
     lines = [_BLOCK_START, "  frozen_by_horizon:"]
     for key in sorted(stored, key=lambda item: int(item)):

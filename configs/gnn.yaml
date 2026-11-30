@@ -1,6 +1,6 @@
 # Grafo aprendido (embeddings de nodo) es el resultado principal.
 # graph: correlation es la ablación; la correlación se calcula solo con train.
-# Se tunea solo h = 10 (20 trials). Esos hiperparámetros se reutilizan en h = 1 y h = 30.
+# Se tunea h = 10 y h = 30 (20 trials cada uno). Los de h = 10 se reutilizan en h = 1.
 # Espacio (graph se queda en learned): target_mode {delta, level}, hidden_dim {32, 64},
 # heads {2, 4}, num_layers {1, 2}, learning_rate {0.001, 0.0003}.
 name: gnn
@@ -9,7 +9,7 @@ params:
   target_mode: delta
   device: cpu
   n_trials: 20
-  tune_horizons: [10]
+  tune_horizons: [10, 30]
   pruner: median
   sampler_startup_trials: 5
   graph: learned

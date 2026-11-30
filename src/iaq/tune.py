@@ -1,11 +1,11 @@
 """Tuning con Optuna sobre validación. El test no se abre.
 
 El objetivo es el MAE estandarizado medio de los 4 contaminantes en val. TPE con
-semilla 0. SigKAN y GNN usan ``n_startup_trials`` 5 y ``MedianPruner``, y solo se
-tunean en el horizonte que declara el YAML (h = 10). Esos hiperparámetros se
-reutilizan en h = 1 y h = 30. LightGBM se tunea en los tres horizontes. ``n_trials``
-es el total del estudio: si ya existe, solo corre lo que falta. ``--freeze`` escribe
-el mejor trial en el YAML. El CSV se versiona; la base SQLite, no.
+semilla 0. SigKAN y GNN usan ``n_startup_trials`` 5 y ``MedianPruner``, y se tunean
+en h = 10 y h = 30. Los de h = 10 se reutilizan en h = 1. LightGBM se tunea en los
+tres horizontes. ``n_trials`` es el total del estudio: si ya existe, solo corre lo
+que falta. ``--freeze`` escribe el mejor trial en el YAML. El CSV se versiona; la
+base SQLite, no.
 """
 
 from __future__ import annotations
@@ -120,12 +120,20 @@ def tune_one(
         if not complete:
             raise ValueError(f"{model_name} h={horizon}: no hay un trial completo para congelar")
         best = min(complete, key=lambda trial: trial.value)
-        reuse = len(tune_horizons(model_cfg, data_cfg.horizons)) == 1
+        tuned = tune_horizons(model_cfg, data_cfg.horizons)
+        reuse = len(tuned) == 1
+        # El primer horizonte tuneado se copia a los que no entran al estudio (h = 1).
+        also = (
+            [h for h in data_cfg.horizons if h not in tuned]
+            if not reuse and tuned and int(horizon) == tuned[0]
+            else []
+        )
         freeze_params(
             configs_dir / f"{model_name}.yaml",
             best.params,
             horizon,
             reuse_for_all=reuse,
+            also_horizons=also,
         )
     rows = [
         {

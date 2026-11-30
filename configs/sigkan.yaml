@@ -1,5 +1,5 @@
 # SigKAN oficial (Keras 3, backend torch), firma de nivel 2.
-# Se tunea solo h = 10 (20 trials). Esos hiperparámetros se reutilizan en h = 1 y h = 30.
+# Se tunea h = 10 y h = 30 (20 trials cada uno). Los de h = 10 se reutilizan en h = 1.
 # Espacio: target_mode {delta, level}, units {8, 16}, learning_rate {0.001, 0.0003},
 # dropout {0.0, 0.1}, batch_size {128, 256}.
 name: sigkan
@@ -8,7 +8,7 @@ params:
   target_mode: delta
   device: cpu
   n_trials: 20
-  tune_horizons: [10]
+  tune_horizons: [10, 30]
   pruner: median
   sampler_startup_trials: 5
   keras_backend: torch
@@ -19,3 +19,9 @@ params:
   batch_size: 256
   learning_rate: 0.001
   patience: 8
+  # iaq-frozen-by-horizon
+  frozen_by_horizon:
+    1: {target_mode: delta, units: 16, learning_rate: 0.001, dropout: 0, batch_size: 256}
+    10: {target_mode: delta, units: 16, learning_rate: 0.001, dropout: 0, batch_size: 256}
+    30: {target_mode: delta, units: 8, learning_rate: 0.001, dropout: 0.1, batch_size: 256}
+  # /iaq-frozen-by-horizon
