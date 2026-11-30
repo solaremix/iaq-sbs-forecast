@@ -1,4 +1,4 @@
-"""CLI `iaq`: prepare, train, evaluate, fuse."""
+"""CLI `iaq`: prepare, train, evaluate, fuse, complement."""
 
 from __future__ import annotations
 
@@ -282,6 +282,22 @@ def fuse(
             configs_dir=config.resolve().parent,
         )
     except (DataIntegrityError, FileNotFoundError, ValueError, RuntimeError) as exc:
+        _fail(str(exc))
+    for path in paths:
+        typer.echo(f"→ {path.relative_to(cfg.root)}")
+
+
+@app.command()
+def complement(config: ConfigOpt = DEFAULT_DATA_CONFIG) -> None:
+    """Correlación de errores, tramos y techo del oráculo entre los expertos disponibles."""
+    from iaq.complementarity import run_complement
+    from iaq.data import load_prepared
+
+    cfg = load_data_config(config)
+    try:
+        prepared = load_prepared(cfg)
+        paths = run_complement(cfg, prepared)
+    except (FileNotFoundError, ValueError) as exc:
         _fail(str(exc))
     for path in paths:
         typer.echo(f"→ {path.relative_to(cfg.root)}")
