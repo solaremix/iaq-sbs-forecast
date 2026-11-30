@@ -23,6 +23,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from iaq.columns import INPUTS, TARGETS
 from iaq.data import WindowSet
 from iaq.models.base import ForecastModel
 from iaq.training import (
@@ -123,6 +124,36 @@ class SigKANModel(ForecastModel):
                 "MPS no ofrece el mismo determinismo que CPU. "
                 "torch.use_deterministic_algorithms queda en warn_only."
             )
+
+    def load_checkpoint(self, horizon: int, length: int) -> None:
+        """Carga los pesos de una corrida ya hecha. No vuelve a entrenar."""
+        from iaq.hparams import resolve_params
+
+        params = resolve_params(self.config.params, horizon)
+        self.config = self.config.model_copy(update={"params": params})
+        device = resolve_device(str(params.get("device", "cpu")))
+        keras = _import_keras(str(params.get("keras_backend", "torch")), device)
+        from sigkan import SigKAN
+
+        from iaq.utils import set_seed
+
+        set_seed(self.seed)
+        keras.utils.set_random_seed(self.seed)
+        path = checkpoint_dir() / f"sigkan_h{horizon}_s{self.seed}.weights.h5"
+        if not path.exists():
+            raise FileNotFoundError(f"no hay checkpoint {path.name}; no se reentrena")
+        inputs = keras.Input(shape=(length, len(INPUTS)))
+        hidden = SigKAN(
+            int(params.get("units", 16)),
+            int(params.get("signature_level", 2)),
+            dropout=float(params.get("dropout", 0.0)),
+        )(inputs)
+        outputs = keras.layers.Dense(len(TARGETS))(keras.layers.Flatten()(hidden))
+        model = keras.Model(inputs, outputs)
+        model.load_weights(path)
+        self.model_ = model
+        self.mode_ = target_mode(params)
+        self.device = device
 
     def predict_array(self, windows: WindowSet) -> np.ndarray:
         raw = self.model_.predict(
