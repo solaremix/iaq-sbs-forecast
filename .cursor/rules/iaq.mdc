@@ -1,0 +1,60 @@
+---
+description: Reglas de trabajo del proyecto iaq-sbs-forecast
+alwaysApply: true
+---
+
+# Reglas de trabajo
+
+**La fuente de verdad es `CLAUDE.md`.** Léelo completo al empezar cada tarea. Si algo de aquí
+choca con `CLAUDE.md`, manda `CLAUDE.md`. Este archivo solo agrega cómo trabajar.
+
+## Flujo
+- Rama nueva desde `main` por tarea. Conventional Commits, commits pequeños.
+- Después de cada cambio: `uv run ruff check && uv run ruff format --check && uv run pytest`.
+- Un PR por tarea, CI en verde, fusión por squash.
+- Verifica cada API contra la versión instalada (`uv pip list`); no la escribas de memoria.
+- Textos y docstrings en español; identificadores en inglés.
+
+## Datos y resultados
+- El split de test nunca entra en una decisión (hiperparámetros, selección, pesos, early
+  stopping). Toda decisión se toma con validación y se fija antes de mirar test.
+- Las predicciones (y cualquier archivo con `y_true`) van solo al repo privado, con
+  `bash scripts/predictions.sh push <carpeta>`. Al repo público van solo tablas agregadas,
+  figuras y CSV de tuning.
+- Genera predicciones **solo desde código ya fusionado en `main`**. Un Parquet hecho desde una
+  rama queda apuntando a un commit que el squash deja huérfano.
+- Nada personal en archivos versionados: nombres, correos, rutas locales, tokens ni IDs de
+  servicios. Eso va en `.env`.
+
+## Entrenamiento y reproducibilidad
+- Todo en CPU, con la cantidad de hilos fija de la config (`torch_threads`). Con otra cantidad
+  de hilos los resultados cambian.
+- No lances dos entrenamientos a la vez en la misma carpeta.
+- Los tests escriben en `IAQ_CHECKPOINT_DIR`, nunca en `checkpoints/`.
+- Para recuperar un checkpoint perdido, reentrena en un directorio temporal y comprueba que
+  reproduce las predicciones publicadas con diferencia 0. Si no da 0, no reemplaces nada y
+  avisa.
+- No borres nada que no se pueda regenerar (predicciones, checkpoints, etiquetas `runs/*`).
+
+## Archivos que no se tocan sin preguntar
+`src/iaq/models/gnn.py`, `configs/gnn.yaml`, `src/iaq/training.py`, `src/iaq/data.py`,
+`scripts/run_model.sh`, `scripts/predictions.sh` y `scripts/refresh_with_gnn.sh`. Los usa la
+corrida de la GNN en otra máquina.
+
+## Detente y pregunta antes de seguir si
+- Un cómputo proyecta más de 2 horas.
+- Algo choca con `CLAUDE.md`, con los datos, con una librería o con Notion.
+- Hay que tomar una decisión de diseño: qué modelos son expertos, umbrales de riesgo,
+  protocolo de un experimento o cualquier cosa que cambie la pregunta de la tesis.
+- Un resultado contradice lo esperado y la salida fácil sería forzarlo.
+
+## Notion
+- Registra cada decisión con su porqué. Si cambia, marca la vieja como reemplazada; no la
+  borres.
+- Las corridas se publican solo con `uv run iaq evaluate --notion`; no se editan números a
+  mano.
+- No publiques corridas preliminares (por ejemplo, fusiones sin los tres expertos).
+
+## Al terminar cada tarea, reporta
+URLs de los PRs, conteo de tests, la tabla clave (MAE y skill en val y test), qué cambió en
+Notion y qué queda pendiente.
