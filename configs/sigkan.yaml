@@ -21,6 +21,7 @@ params:
   patience: 8
   # iaq-frozen-by-horizon
   frozen_by_horizon:
-    1: {target_mode: delta, units: 16, learning_rate: 0.001, dropout: 0.0, batch_size: 256}
-    10: {target_mode: delta, units: 16, learning_rate: 0.001, dropout: 0.0, batch_size: 256}
+    1: {target_mode: delta, units: 16, learning_rate: 0.001, dropout: 0, batch_size: 256}
+    10: {target_mode: delta, units: 16, learning_rate: 0.001, dropout: 0, batch_size: 256}
+    30: {target_mode: delta, units: 8, learning_rate: 0.001, dropout: 0.1, batch_size: 256}
   # /iaq-frozen-by-horizon
