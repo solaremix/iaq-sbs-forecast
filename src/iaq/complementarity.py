@@ -2,8 +2,8 @@
 
 Los expertos son los que tengan predicciones entre LightGBM, SigKAN, Chronos-2 y la GNN.
 Si falta alguno de SigKAN, la GNN o Chronos-2, las tablas y las figuras quedan
-marcadas como preliminares. Al llegar las predicciones que faltan, el mismo
-comando las incorpora.
+marcadas como preliminares. Volver a correr el comando incorpora las predicciones
+que ahora sí estén.
 
 La correlación por contexto entre SigKAN y Chronos-2 se calcula solo en validación:
 ahí están los contextos que la compuerta puede aprender.
@@ -377,7 +377,7 @@ def segment_figure(table: pd.DataFrame, out: Path, *, preliminary: bool) -> Path
 
 
 def run_complement(cfg: DataConfig, prepared: Prepared) -> list[Path]:
-    """Escribe la tabla y las figuras. Vuelve a correr igual cuando llegue la GNN."""
+    """Escribe la tabla y las figuras con los expertos que tengan predicciones."""
     root = cfg.path("predictions")
     present = available_experts(root)
     if len(present) < 2:

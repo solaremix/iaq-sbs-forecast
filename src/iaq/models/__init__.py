@@ -1,4 +1,4 @@
-"""Registro de modelos. Los stubs no importan librerías pesadas al cargarse."""
+"""Registro de modelos. Torch, Keras y Chronos se importan dentro de fit y predict."""
 
 from __future__ import annotations
 
