@@ -1,289 +1,337 @@
 model,split,target,horizon,n_seeds,mae_mean,skill_mean,best_expert_mae,gain,note
-fusion_best,test,CO2,1,5,28.371,0.207517,21.5182,-6.85274,PRELIMINAR: sin GNN
-fusion_best,test,CO2,10,5,36.2419,0.168488,36.0511,-0.19086,PRELIMINAR: sin GNN
-fusion_best,test,CO2,30,5,41.2851,0.156266,40.846,-0.439156,PRELIMINAR: sin GNN
-fusion_best,test,PM10,1,5,0.0506191,-1.09267,0.0241888,-0.0264303,PRELIMINAR: sin GNN
-fusion_best,test,PM10,10,5,0.239547,-0.120332,0.214618,-0.0249291,PRELIMINAR: sin GNN
-fusion_best,test,PM10,30,5,0.624858,-0.036526,0.602839,-0.0220193,PRELIMINAR: sin GNN
-fusion_best,test,PM2.5,1,5,0.044798,-1.19458,0.020413,-0.024385,PRELIMINAR: sin GNN
-fusion_best,test,PM2.5,10,5,0.217382,-0.134345,0.197067,-0.0203151,PRELIMINAR: sin GNN
-fusion_best,test,PM2.5,30,5,0.581488,-0.049006,0.555297,-0.026191,PRELIMINAR: sin GNN
-fusion_best,test,TVOC,1,5,42.8362,0.252296,42.8362,0,PRELIMINAR: sin GNN
-fusion_best,test,TVOC,10,5,47.2499,0.228301,47.2499,0,PRELIMINAR: sin GNN
-fusion_best,test,TVOC,30,5,54.6383,0.182465,53.1046,-1.53377,PRELIMINAR: sin GNN
-fusion_best,val,CO2,1,5,24.8129,0.235094,21.89,-2.9229,PRELIMINAR: sin GNN
-fusion_best,val,CO2,10,5,26.6354,0.222259,26.6354,0,PRELIMINAR: sin GNN
-fusion_best,val,CO2,30,5,27.5741,0.229515,27.5741,-3.55271e-15,PRELIMINAR: sin GNN
-fusion_best,val,PM10,1,5,0.00227719,-1.40984,0.000944956,-0.00133224,PRELIMINAR: sin GNN
-fusion_best,val,PM10,10,5,0.0110423,-0.13749,0.010472,-0.000570223,PRELIMINAR: sin GNN
-fusion_best,val,PM10,30,5,0.0307012,-0.0609716,0.0289368,-0.00176432,PRELIMINAR: sin GNN
-fusion_best,val,PM2.5,1,5,0.000792328,-1.23595,0.000354359,-0.00043797,PRELIMINAR: sin GNN
-fusion_best,val,PM2.5,10,5,0.00413955,-0.137135,0.00413955,0,PRELIMINAR: sin GNN
-fusion_best,val,PM2.5,30,5,0.0126154,-0.0850667,0.0123886,-0.000226844,PRELIMINAR: sin GNN
-fusion_best,val,TVOC,1,5,38.7604,0.267639,38.7604,0,PRELIMINAR: sin GNN
-fusion_best,val,TVOC,10,5,39.404,0.24764,39.404,0,PRELIMINAR: sin GNN
-fusion_best,val,TVOC,30,5,40.5861,0.239898,40.0504,-0.535675,PRELIMINAR: sin GNN
-fusion_kan_gate,test,CO2,1,5,28.2952,0.209635,21.5182,-6.77694,PRELIMINAR: sin GNN
-fusion_kan_gate,test,CO2,10,5,36.1129,0.171449,36.0511,-0.061798,PRELIMINAR: sin GNN
-fusion_kan_gate,test,CO2,30,5,41.2055,0.157894,40.846,-0.359495,PRELIMINAR: sin GNN
-fusion_kan_gate,test,PM10,1,5,0.042862,-0.771978,0.0241888,-0.0186732,PRELIMINAR: sin GNN
-fusion_kan_gate,test,PM10,10,5,0.235165,-0.0998353,0.214618,-0.0205466,PRELIMINAR: sin GNN
-fusion_kan_gate,test,PM10,30,5,0.630589,-0.0460333,0.602839,-0.0277507,PRELIMINAR: sin GNN
-fusion_kan_gate,test,PM2.5,1,5,0.037495,-0.836823,0.020413,-0.017082,PRELIMINAR: sin GNN
-fusion_kan_gate,test,PM2.5,10,5,0.213138,-0.112202,0.197067,-0.0160716,PRELIMINAR: sin GNN
-fusion_kan_gate,test,PM2.5,30,5,0.577749,-0.0422619,0.555297,-0.0224526,PRELIMINAR: sin GNN
-fusion_kan_gate,test,TVOC,1,5,42.0093,0.266728,42.8362,0.826843,PRELIMINAR: sin GNN
-fusion_kan_gate,test,TVOC,10,5,47.0697,0.231245,47.2499,0.180242,PRELIMINAR: sin GNN
-fusion_kan_gate,test,TVOC,30,5,54.4805,0.184827,53.1046,-1.37592,PRELIMINAR: sin GNN
-fusion_kan_gate,val,CO2,1,5,24.7167,0.238061,21.89,-2.82666,PRELIMINAR: sin GNN
-fusion_kan_gate,val,CO2,10,5,26.6429,0.22204,26.6354,-0.00748129,PRELIMINAR: sin GNN
-fusion_kan_gate,val,CO2,30,5,27.5686,0.229669,27.5741,0.00552198,PRELIMINAR: sin GNN
-fusion_kan_gate,val,PM10,1,5,0.00305436,-2.23228,0.000944956,-0.0021094,PRELIMINAR: sin GNN
-fusion_kan_gate,val,PM10,10,5,0.0123445,-0.271635,0.010472,-0.00187244,PRELIMINAR: sin GNN
-fusion_kan_gate,val,PM10,30,5,0.0309356,-0.0690747,0.0289368,-0.0019988,PRELIMINAR: sin GNN
-fusion_kan_gate,val,PM2.5,1,5,0.00152708,-3.30943,0.000354359,-0.00117272,PRELIMINAR: sin GNN
-fusion_kan_gate,val,PM2.5,10,5,0.00541276,-0.486885,0.00413955,-0.00127321,PRELIMINAR: sin GNN
-fusion_kan_gate,val,PM2.5,30,5,0.0129408,-0.113053,0.0123886,-0.000552222,PRELIMINAR: sin GNN
-fusion_kan_gate,val,TVOC,1,5,38.1291,0.279568,38.7604,0.631336,PRELIMINAR: sin GNN
-fusion_kan_gate,val,TVOC,10,5,38.962,0.256079,39.404,0.441965,PRELIMINAR: sin GNN
-fusion_kan_gate,val,TVOC,30,5,40.3897,0.243576,40.0504,-0.339268,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,CO2,1,5,20.8927,0.416406,21.5182,0.625489,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,CO2,10,5,35.9084,0.17614,36.0511,0.142651,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,CO2,30,5,41.0683,0.160699,40.846,-0.22228,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,PM10,1,5,0.0334851,-0.384322,0.0241888,-0.00929629,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,PM10,10,5,0.225611,-0.0551517,0.214618,-0.0109924,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,PM10,30,5,0.617884,-0.0249571,0.602839,-0.0150451,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,PM2.5,1,5,0.0303212,-0.48539,0.020413,-0.00990826,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,PM2.5,10,5,0.205977,-0.0748321,0.197067,-0.00891024,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,PM2.5,30,5,0.568791,-0.0261018,0.555297,-0.0134946,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,TVOC,1,5,40.7642,0.288462,42.8362,2.072,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,TVOC,10,5,46.5967,0.23897,47.2499,0.653201,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,test,TVOC,30,5,50.156,0.249533,53.1046,2.94861,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,CO2,1,5,20.51,0.36774,21.89,1.38002,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,CO2,10,5,26.5939,0.22347,26.6354,0.0414989,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,CO2,30,5,27.576,0.229463,27.5741,-0.00186536,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,PM10,1,5,0.00206111,-1.18117,0.000944956,-0.00111616,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,PM10,10,5,0.0116466,-0.199744,0.010472,-0.00117455,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,PM10,30,5,0.030068,-0.0390919,0.0289368,-0.0011312,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,PM2.5,1,5,0.0010842,-2.0596,0.000354359,-0.000729838,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,PM2.5,10,5,0.00503994,-0.384472,0.00413955,-0.00090039,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,PM2.5,30,5,0.0126726,-0.0899844,0.0123886,-0.000284019,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,TVOC,1,5,37.4813,0.291806,38.7604,1.27906,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,TVOC,10,5,38.6539,0.261963,39.404,0.750136,PRELIMINAR: sin GNN
-fusion_kan_gate_plus_lightgbm,val,TVOC,30,5,38.4913,0.27913,40.0504,1.55914,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,CO2,1,5,29.869,0.165674,21.5182,-8.35075,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,CO2,10,5,39.2874,0.0986141,36.0511,-3.23636,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,CO2,30,5,47.3128,0.03308,40.846,-6.46684,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,PM10,1,5,0.0296308,-0.22498,0.0241888,-0.005442,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,PM10,10,5,0.2288,-0.0700661,0.214618,-0.0141814,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,PM10,30,5,0.604897,-0.00341435,0.602839,-0.0020583,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,PM2.5,1,5,0.0260824,-0.277736,0.020413,-0.00566943,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,PM2.5,10,5,0.204694,-0.0681374,0.197067,-0.0076273,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,PM2.5,30,5,0.556385,-0.00372017,0.555297,-0.00108798,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,TVOC,1,5,44.0558,0.231007,42.8362,-1.21963,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,TVOC,10,5,51.0245,0.166655,47.2499,-3.77452,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,test,TVOC,30,5,61.1636,0.0848294,53.1046,-8.05906,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,CO2,1,5,25.5257,0.213122,21.89,-3.63566,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,CO2,10,5,29.23,0.146499,26.6354,-2.59456,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,CO2,30,5,31.1191,0.13046,27.5741,-3.54496,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,PM10,1,5,0.00497602,-4.26587,0.000944956,-0.00403106,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,PM10,10,5,0.0163349,-0.682701,0.010472,-0.00586289,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,PM10,30,5,0.0308439,-0.0659031,0.0289368,-0.00190703,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,PM2.5,1,5,0.00305858,-7.63131,0.000354359,-0.00270422,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,PM2.5,10,5,0.0103415,-1.84081,0.00413955,-0.00620194,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,PM2.5,30,5,0.0133609,-0.149188,0.0123886,-0.00097235,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,TVOC,1,5,39.6624,0.250596,38.7604,-0.901977,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,TVOC,10,5,42.4635,0.189223,39.404,-3.05953,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_chronos,val,TVOC,30,5,45.3393,0.150879,40.0504,-5.28891,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,CO2,1,5,28.371,0.207517,21.5182,-6.85274,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,CO2,10,5,36.2419,0.168488,36.0511,-0.19086,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,CO2,30,5,41.2851,0.156266,40.846,-0.439156,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,PM10,1,5,0.0506191,-1.09267,0.0241888,-0.0264303,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,PM10,10,5,0.239547,-0.120332,0.214618,-0.0249291,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,PM10,30,5,0.655951,-0.088104,0.602839,-0.0531125,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,PM2.5,1,5,0.044798,-1.19458,0.020413,-0.024385,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,PM2.5,10,5,0.217382,-0.134345,0.197067,-0.0203151,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,PM2.5,30,5,0.599049,-0.0806867,0.555297,-0.0437522,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,TVOC,1,5,42.8362,0.252296,42.8362,0,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,TVOC,10,5,47.2499,0.228301,47.2499,0,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,test,TVOC,30,5,54.6383,0.182465,53.1046,-1.53377,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,CO2,1,5,24.8129,0.235094,21.89,-2.9229,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,CO2,10,5,26.6354,0.222259,26.6354,0,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,CO2,30,5,27.5741,0.229515,27.5741,-3.55271e-15,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,PM10,1,5,0.00227719,-1.40984,0.000944956,-0.00133224,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,PM10,10,5,0.0110423,-0.13749,0.010472,-0.000570223,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,PM10,30,5,0.0314612,-0.0872377,0.0289368,-0.00252438,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,PM2.5,1,5,0.000792328,-1.23595,0.000354359,-0.00043797,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,PM2.5,10,5,0.00413955,-0.137135,0.00413955,0,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,PM2.5,30,5,0.0128784,-0.107682,0.0123886,-0.000489782,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,TVOC,1,5,38.7604,0.267639,38.7604,0,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,TVOC,10,5,39.404,0.24764,39.404,0,PRELIMINAR: sin GNN
-fusion_kan_gate_wo_sigkan,val,TVOC,30,5,40.5861,0.239898,40.0504,-0.535675,PRELIMINAR: sin GNN
-fusion_mean,test,CO2,1,5,28.7223,0.197704,21.5182,-7.20405,PRELIMINAR: sin GNN
-fusion_mean,test,CO2,10,5,37.0857,0.149129,36.0511,-1.03462,PRELIMINAR: sin GNN
-fusion_mean,test,CO2,30,5,43.3242,0.114594,40.846,-2.47826,PRELIMINAR: sin GNN
-fusion_mean,test,PM10,1,5,0.0397202,-0.64209,0.0241888,-0.0155314,PRELIMINAR: sin GNN
-fusion_mean,test,PM10,10,5,0.232746,-0.0885248,0.214618,-0.0181282,PRELIMINAR: sin GNN
-fusion_mean,test,PM10,30,5,0.62924,-0.043795,0.602839,-0.0264013,PRELIMINAR: sin GNN
-fusion_mean,test,PM2.5,1,5,0.0350087,-0.715021,0.020413,-0.0145957,PRELIMINAR: sin GNN
-fusion_mean,test,PM2.5,10,5,0.209889,-0.0952467,0.197067,-0.0128224,PRELIMINAR: sin GNN
-fusion_mean,test,PM2.5,30,5,0.575973,-0.0390581,0.555297,-0.0206766,PRELIMINAR: sin GNN
-fusion_mean,test,TVOC,1,5,42.5614,0.257092,42.8362,0.274773,PRELIMINAR: sin GNN
-fusion_mean,test,TVOC,10,5,47.9254,0.217269,47.2499,-0.675511,PRELIMINAR: sin GNN
-fusion_mean,test,TVOC,30,5,56.1321,0.160114,53.1046,-3.02754,PRELIMINAR: sin GNN
-fusion_mean,val,CO2,1,5,24.8809,0.232997,21.89,-2.99092,PRELIMINAR: sin GNN
-fusion_mean,val,CO2,10,5,27.376,0.200634,26.6354,-0.740597,PRELIMINAR: sin GNN
-fusion_mean,val,CO2,30,5,28.7845,0.195695,27.5741,-1.21034,PRELIMINAR: sin GNN
-fusion_mean,val,PM10,1,5,0.00358409,-2.79287,0.000944956,-0.00263914,PRELIMINAR: sin GNN
-fusion_mean,val,PM10,10,5,0.013654,-0.406537,0.010472,-0.00318201,PRELIMINAR: sin GNN
-fusion_mean,val,PM10,30,5,0.0311402,-0.0761436,0.0289368,-0.00220335,PRELIMINAR: sin GNN
-fusion_mean,val,PM2.5,1,5,0.00190812,-4.38472,0.000354359,-0.00155376,PRELIMINAR: sin GNN
-fusion_mean,val,PM2.5,10,5,0.00721403,-0.981694,0.00413955,-0.00307448,PRELIMINAR: sin GNN
-fusion_mean,val,PM2.5,30,5,0.013104,-0.127088,0.0123886,-0.000715396,PRELIMINAR: sin GNN
-fusion_mean,val,TVOC,1,5,38.5152,0.272271,38.7604,0.24514,PRELIMINAR: sin GNN
-fusion_mean,val,TVOC,10,5,39.8768,0.238613,39.404,-0.472776,PRELIMINAR: sin GNN
-fusion_mean,val,TVOC,30,5,41.7825,0.217491,40.0504,-1.7321,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,CO2,1,5,28.2807,0.210039,21.5182,-6.76247,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,CO2,10,5,36.0599,0.172665,36.0511,-0.00882441,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,CO2,30,5,41.1512,0.159003,40.846,-0.305232,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,PM10,1,5,0.0447405,-0.849637,0.0241888,-0.0205517,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,PM10,10,5,0.238125,-0.113678,0.214618,-0.0235065,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,PM10,30,5,0.638845,-0.0597275,0.602839,-0.036006,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,PM2.5,1,5,0.0390031,-0.910701,0.020413,-0.0185901,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,PM2.5,10,5,0.215861,-0.126411,0.197067,-0.0187947,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,PM2.5,30,5,0.585472,-0.0561939,0.555297,-0.0301753,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,TVOC,1,5,41.9485,0.267791,42.8362,0.887723,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,TVOC,10,5,47.0922,0.230877,47.2499,0.157731,PRELIMINAR: sin GNN
-fusion_mlp_gate,test,TVOC,30,5,54.5124,0.184349,53.1046,-1.40783,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,CO2,1,5,24.7155,0.238098,21.89,-2.82547,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,CO2,10,5,26.6333,0.222322,26.6354,0.0021546,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,CO2,30,5,27.5509,0.230164,27.5741,0.0232293,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,PM10,1,5,0.00294302,-2.11445,0.000944956,-0.00199807,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,PM10,10,5,0.0116273,-0.197762,0.010472,-0.00115532,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,PM10,30,5,0.0305748,-0.0566035,0.0289368,-0.00163793,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,PM2.5,1,5,0.00140295,-2.95913,0.000354359,-0.00104859,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,PM2.5,10,5,0.00479407,-0.31693,0.00413955,-0.000654516,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,PM2.5,30,5,0.0126135,-0.0849032,0.0123886,-0.000224943,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,TVOC,1,5,38.1237,0.279668,38.7604,0.63664,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,TVOC,10,5,38.951,0.256289,39.404,0.452985,PRELIMINAR: sin GNN
-fusion_mlp_gate,val,TVOC,30,5,40.3706,0.243933,40.0504,-0.320231,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,CO2,1,5,20.8687,0.417076,21.5182,0.649491,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,CO2,10,5,35.7222,0.180411,36.0511,0.328821,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,CO2,30,5,41.2112,0.157778,40.846,-0.365166,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,PM10,1,5,0.0335938,-0.388817,0.0241888,-0.00940501,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,PM10,10,5,0.22443,-0.0496311,0.214618,-0.00981203,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,PM10,30,5,0.613053,-0.0169431,0.602839,-0.0102139,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,PM2.5,1,5,0.0300065,-0.469971,0.020413,-0.00959351,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,PM2.5,10,5,0.207213,-0.0812797,0.197067,-0.0101458,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,PM2.5,30,5,0.565686,-0.020499,0.555297,-0.0103889,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,TVOC,1,5,40.4655,0.293676,42.8362,2.37071,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,TVOC,10,5,46.6093,0.238765,47.2499,0.640642,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,test,TVOC,30,5,50.1081,0.250249,53.1046,2.99644,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,CO2,1,5,20.4476,0.369662,21.89,1.44237,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,CO2,10,5,26.5912,0.223551,26.6354,0.0442703,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,CO2,30,5,27.555,0.230049,27.5741,0.0191038,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,PM10,1,5,0.0016617,-0.758497,0.000944956,-0.000716747,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,PM10,10,5,0.0109782,-0.13089,0.010472,-0.000506151,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,PM10,30,5,0.0293006,-0.0125717,0.0289368,-0.000363785,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,PM2.5,1,5,0.000862962,-1.43528,0.000354359,-0.000508604,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,PM2.5,10,5,0.00455512,-0.251292,0.00413955,-0.00041557,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,PM2.5,30,5,0.0121596,-0.0458618,0.0123886,0.000228968,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,TVOC,1,5,37.3734,0.293845,38.7604,1.38699,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,TVOC,10,5,38.5871,0.263238,39.404,0.816936,PRELIMINAR: sin GNN
-fusion_mlp_gate_plus_lightgbm,val,TVOC,30,5,38.359,0.281607,40.0504,1.69141,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,CO2,1,5,29.869,0.165674,21.5182,-8.35075,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,CO2,10,5,39.2874,0.0986141,36.0511,-3.23636,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,CO2,30,5,47.3128,0.03308,40.846,-6.46684,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,PM10,1,5,0.0296308,-0.22498,0.0241888,-0.005442,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,PM10,10,5,0.2288,-0.0700661,0.214618,-0.0141814,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,PM10,30,5,0.604897,-0.00341435,0.602839,-0.0020583,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,PM2.5,1,5,0.0260824,-0.277736,0.020413,-0.00566943,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,PM2.5,10,5,0.204694,-0.0681374,0.197067,-0.0076273,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,PM2.5,30,5,0.556385,-0.00372017,0.555297,-0.00108798,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,TVOC,1,5,44.0558,0.231007,42.8362,-1.21963,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,TVOC,10,5,51.0245,0.166655,47.2499,-3.77452,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,test,TVOC,30,5,61.1636,0.0848294,53.1046,-8.05906,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,CO2,1,5,25.5257,0.213122,21.89,-3.63566,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,CO2,10,5,29.23,0.146499,26.6354,-2.59456,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,CO2,30,5,31.1191,0.13046,27.5741,-3.54496,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,PM10,1,5,0.00497602,-4.26587,0.000944956,-0.00403106,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,PM10,10,5,0.0163349,-0.682701,0.010472,-0.00586289,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,PM10,30,5,0.0308439,-0.0659031,0.0289368,-0.00190703,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,PM2.5,1,5,0.00305858,-7.63131,0.000354359,-0.00270422,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,PM2.5,10,5,0.0103415,-1.84081,0.00413955,-0.00620194,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,PM2.5,30,5,0.0133609,-0.149188,0.0123886,-0.00097235,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,TVOC,1,5,39.6624,0.250596,38.7604,-0.901977,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,TVOC,10,5,42.4635,0.189223,39.404,-3.05953,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_chronos,val,TVOC,30,5,45.3393,0.150879,40.0504,-5.28891,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,CO2,1,5,28.371,0.207517,21.5182,-6.85274,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,CO2,10,5,36.2419,0.168488,36.0511,-0.19086,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,CO2,30,5,41.2851,0.156266,40.846,-0.439156,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,PM10,1,5,0.0506191,-1.09267,0.0241888,-0.0264303,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,PM10,10,5,0.239547,-0.120332,0.214618,-0.0249291,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,PM10,30,5,0.655951,-0.088104,0.602839,-0.0531125,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,PM2.5,1,5,0.044798,-1.19458,0.020413,-0.024385,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,PM2.5,10,5,0.217382,-0.134345,0.197067,-0.0203151,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,PM2.5,30,5,0.599049,-0.0806867,0.555297,-0.0437522,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,TVOC,1,5,42.8362,0.252296,42.8362,0,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,TVOC,10,5,47.2499,0.228301,47.2499,0,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,test,TVOC,30,5,54.6383,0.182465,53.1046,-1.53377,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,CO2,1,5,24.8129,0.235094,21.89,-2.9229,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,CO2,10,5,26.6354,0.222259,26.6354,0,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,CO2,30,5,27.5741,0.229515,27.5741,-3.55271e-15,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,PM10,1,5,0.00227719,-1.40984,0.000944956,-0.00133224,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,PM10,10,5,0.0110423,-0.13749,0.010472,-0.000570223,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,PM10,30,5,0.0314612,-0.0872377,0.0289368,-0.00252438,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,PM2.5,1,5,0.000792328,-1.23595,0.000354359,-0.00043797,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,PM2.5,10,5,0.00413955,-0.137135,0.00413955,0,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,PM2.5,30,5,0.0128784,-0.107682,0.0123886,-0.000489782,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,TVOC,1,5,38.7604,0.267639,38.7604,0,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,TVOC,10,5,39.404,0.24764,39.404,0,PRELIMINAR: sin GNN
-fusion_mlp_gate_wo_sigkan,val,TVOC,30,5,40.5861,0.239898,40.0504,-0.535675,PRELIMINAR: sin GNN
-fusion_ridge,test,CO2,1,5,32.2458,0.0992817,21.5182,-10.7276,PRELIMINAR: sin GNN
-fusion_ridge,test,CO2,10,5,40.0629,0.0808217,36.0511,-4.01185,PRELIMINAR: sin GNN
-fusion_ridge,test,CO2,30,5,45.6663,0.0667288,40.846,-4.82036,PRELIMINAR: sin GNN
-fusion_ridge,test,PM10,1,5,0.0386289,-0.596975,0.0241888,-0.0144401,PRELIMINAR: sin GNN
-fusion_ridge,test,PM10,10,5,0.245621,-0.148738,0.214618,-0.0310029,PRELIMINAR: sin GNN
-fusion_ridge,test,PM10,30,5,0.663778,-0.101087,0.602839,-0.060939,PRELIMINAR: sin GNN
-fusion_ridge,test,PM2.5,1,5,0.0338421,-0.657869,0.020413,-0.0134291,PRELIMINAR: sin GNN
-fusion_ridge,test,PM2.5,10,5,0.206996,-0.0801499,0.197067,-0.00992933,PRELIMINAR: sin GNN
-fusion_ridge,test,PM2.5,30,5,0.569194,-0.0268288,0.555297,-0.0138976,PRELIMINAR: sin GNN
-fusion_ridge,test,TVOC,1,5,42.8351,0.252315,42.8362,0.00111104,PRELIMINAR: sin GNN
-fusion_ridge,test,TVOC,10,5,47.3529,0.226619,47.2499,-0.103002,PRELIMINAR: sin GNN
-fusion_ridge,test,TVOC,30,5,54.811,0.179882,53.1046,-1.70643,PRELIMINAR: sin GNN
-fusion_ridge,val,CO2,1,5,28.7492,0.113751,21.89,-6.85916,PRELIMINAR: sin GNN
-fusion_ridge,val,CO2,10,5,30.8238,0.0999609,26.6354,-4.18835,PRELIMINAR: sin GNN
-fusion_ridge,val,CO2,30,5,32.3098,0.0971897,27.5741,-4.73565,PRELIMINAR: sin GNN
-fusion_ridge,val,PM10,1,5,0.00284782,-2.0137,0.000944956,-0.00190286,PRELIMINAR: sin GNN
-fusion_ridge,val,PM10,10,5,0.0164599,-0.695573,0.010472,-0.00598785,PRELIMINAR: sin GNN
-fusion_ridge,val,PM10,30,5,0.0451687,-0.560941,0.0289368,-0.0162319,PRELIMINAR: sin GNN
-fusion_ridge,val,PM2.5,1,5,0.00205559,-4.80087,0.000354359,-0.00170123,PRELIMINAR: sin GNN
-fusion_ridge,val,PM2.5,10,5,0.00856504,-1.35282,0.00413955,-0.00442549,PRELIMINAR: sin GNN
-fusion_ridge,val,PM2.5,30,5,0.0229941,-0.977746,0.0123886,-0.0106055,PRELIMINAR: sin GNN
-fusion_ridge,val,TVOC,1,5,38.9884,0.263331,38.7604,-0.227991,PRELIMINAR: sin GNN
-fusion_ridge,val,TVOC,10,5,39.5748,0.244379,39.404,-0.170819,PRELIMINAR: sin GNN
-fusion_ridge,val,TVOC,30,5,41.0266,0.231648,40.0504,-0.976198,PRELIMINAR: sin GNN
-fusion_weighted,test,CO2,1,5,28.4242,0.206031,21.5182,-6.90595,PRELIMINAR: sin GNN
-fusion_weighted,test,CO2,10,5,36.2419,0.168488,36.0511,-0.19086,PRELIMINAR: sin GNN
-fusion_weighted,test,CO2,30,5,41.2851,0.156266,40.846,-0.439156,PRELIMINAR: sin GNN
-fusion_weighted,test,PM10,1,5,0.0459664,-0.900316,0.0241888,-0.0217776,PRELIMINAR: sin GNN
-fusion_weighted,test,PM10,10,5,0.239547,-0.120332,0.214618,-0.0249291,PRELIMINAR: sin GNN
-fusion_weighted,test,PM10,30,5,0.619313,-0.0273271,0.602839,-0.0164738,PRELIMINAR: sin GNN
-fusion_weighted,test,PM2.5,1,5,0.0427851,-1.09598,0.020413,-0.0223722,PRELIMINAR: sin GNN
-fusion_weighted,test,PM2.5,10,5,0.217382,-0.134345,0.197067,-0.0203151,PRELIMINAR: sin GNN
-fusion_weighted,test,PM2.5,30,5,0.58056,-0.0473322,0.555297,-0.0252631,PRELIMINAR: sin GNN
-fusion_weighted,test,TVOC,1,5,42.5419,0.257432,42.8362,0.294259,PRELIMINAR: sin GNN
-fusion_weighted,test,TVOC,10,5,47.0498,0.23157,47.2499,0.200161,PRELIMINAR: sin GNN
-fusion_weighted,test,TVOC,30,5,54.4701,0.184983,53.1046,-1.36548,PRELIMINAR: sin GNN
-fusion_weighted,val,CO2,1,5,24.7578,0.236792,21.89,-2.86784,PRELIMINAR: sin GNN
-fusion_weighted,val,CO2,10,5,26.6354,0.222259,26.6354,0,PRELIMINAR: sin GNN
-fusion_weighted,val,CO2,30,5,27.5741,0.229515,27.5741,-3.55271e-15,PRELIMINAR: sin GNN
-fusion_weighted,val,PM10,1,5,0.00242894,-1.57043,0.000944956,-0.00148399,PRELIMINAR: sin GNN
-fusion_weighted,val,PM10,10,5,0.0110423,-0.13749,0.010472,-0.000570223,PRELIMINAR: sin GNN
-fusion_weighted,val,PM10,30,5,0.0308352,-0.0656029,0.0289368,-0.00189834,PRELIMINAR: sin GNN
-fusion_weighted,val,PM2.5,1,5,0.000872036,-1.46089,0.000354359,-0.000517678,PRELIMINAR: sin GNN
-fusion_weighted,val,PM2.5,10,5,0.00413955,-0.137135,0.00413955,-1.04083e-17,PRELIMINAR: sin GNN
-fusion_weighted,val,PM2.5,30,5,0.0129598,-0.11469,0.0123886,-0.000571263,PRELIMINAR: sin GNN
-fusion_weighted,val,TVOC,1,5,38.3903,0.274631,38.7604,0.370044,PRELIMINAR: sin GNN
-fusion_weighted,val,TVOC,10,5,39.2163,0.251224,39.404,0.18769,PRELIMINAR: sin GNN
-fusion_weighted,val,TVOC,30,5,40.4936,0.24163,40.0504,-0.443173,PRELIMINAR: sin GNN
+fusion_best,test,CO2,1,5,28.371,0.207517,21.5182,-6.85274,
+fusion_best,test,CO2,10,5,36.2419,0.168488,36.0511,-0.19086,
+fusion_best,test,CO2,30,5,41.2851,0.156266,40.846,-0.439156,
+fusion_best,test,PM10,1,5,0.0299794,-0.239391,0.0241888,-0.00579057,
+fusion_best,test,PM10,10,5,0.220016,-0.0289856,0.214618,-0.00539764,
+fusion_best,test,PM10,30,5,0.604458,-0.0026863,0.602839,-0.0016194,
+fusion_best,test,PM2.5,1,5,0.0400183,-0.960432,0.020413,-0.0196053,
+fusion_best,test,PM2.5,10,5,0.207311,-0.0817926,0.193728,-0.0135827,
+fusion_best,test,PM2.5,30,5,0.564134,-0.0177,0.555297,-0.00883731,
+fusion_best,test,TVOC,1,5,43.0682,0.248245,42.8362,-0.232064,
+fusion_best,test,TVOC,10,5,47.2499,0.228301,47.2499,0,
+fusion_best,test,TVOC,30,5,55.5414,0.168952,53.1046,-2.43687,
+fusion_best,val,CO2,1,5,24.8129,0.235094,21.89,-2.9229,
+fusion_best,val,CO2,10,5,26.6354,0.222259,26.6354,0,
+fusion_best,val,CO2,30,5,27.5741,0.229515,27.5741,-3.55271e-15,
+fusion_best,val,PM10,1,5,0.0016185,-0.712779,0.000944956,-0.000673545,
+fusion_best,val,PM10,10,5,0.0104241,-0.073812,0.0104406,1.64646e-05,
+fusion_best,val,PM10,30,5,0.0303017,-0.0471676,0.0289368,-0.00136488,
+fusion_best,val,PM2.5,1,5,0.00076583,-1.16117,0.000354359,-0.000411472,
+fusion_best,val,PM2.5,10,5,0.00411304,-0.129853,0.00413955,2.65087e-05,
+fusion_best,val,PM2.5,30,5,0.0124709,-0.0726361,0.0123886,-8.23207e-05,
+fusion_best,val,TVOC,1,5,38.7515,0.267807,38.7604,0.00890699,
+fusion_best,val,TVOC,10,5,39.404,0.24764,39.404,0,
+fusion_best,val,TVOC,30,5,40.5251,0.241039,40.0504,-0.474747,
+fusion_kan_gate,test,CO2,1,5,28.1846,0.212722,21.5182,-6.66641,
+fusion_kan_gate,test,CO2,10,5,36.984,0.151462,36.0511,-0.932972,
+fusion_kan_gate,test,CO2,30,5,41.3942,0.154038,40.846,-0.548202,
+fusion_kan_gate,test,PM10,1,5,0.0350993,-0.451057,0.0241888,-0.0109105,
+fusion_kan_gate,test,PM10,10,5,0.223667,-0.0460618,0.214618,-0.00904884,
+fusion_kan_gate,test,PM10,30,5,0.618893,-0.0266314,0.602839,-0.0160545,
+fusion_kan_gate,test,PM2.5,1,5,0.0308215,-0.509897,0.020413,-0.0104085,
+fusion_kan_gate,test,PM2.5,10,5,0.203726,-0.0630857,0.193728,-0.00999778,
+fusion_kan_gate,test,PM2.5,30,5,0.570149,-0.0285512,0.555297,-0.0148524,
+fusion_kan_gate,test,TVOC,1,5,41.8643,0.269259,42.8362,0.971855,
+fusion_kan_gate,test,TVOC,10,5,47.1272,0.230306,47.2499,0.122737,
+fusion_kan_gate,test,TVOC,30,5,53.9978,0.192049,53.1046,-0.893266,
+fusion_kan_gate,val,CO2,1,5,24.6762,0.239308,21.89,-2.78621,
+fusion_kan_gate,val,CO2,10,5,26.5802,0.223872,26.6354,0.0552641,
+fusion_kan_gate,val,CO2,30,5,27.5489,0.230219,27.5741,0.025199,
+fusion_kan_gate,val,PM10,1,5,0.00249145,-1.63658,0.000944956,-0.00154649,
+fusion_kan_gate,val,PM10,10,5,0.0112618,-0.160107,0.0104406,-0.000821246,
+fusion_kan_gate,val,PM10,30,5,0.0304304,-0.0516152,0.0289368,-0.00149358,
+fusion_kan_gate,val,PM2.5,1,5,0.00112429,-2.17275,0.000354359,-0.000769931,
+fusion_kan_gate,val,PM2.5,10,5,0.00495855,-0.362114,0.00413955,-0.000818998,
+fusion_kan_gate,val,PM2.5,30,5,0.012743,-0.0960391,0.0123886,-0.000354414,
+fusion_kan_gate,val,TVOC,1,5,38.1139,0.279854,38.7604,0.646506,
+fusion_kan_gate,val,TVOC,10,5,38.8263,0.25867,39.404,0.577673,
+fusion_kan_gate,val,TVOC,30,5,39.8298,0.254062,40.0504,0.220612,
+fusion_kan_gate_plus_lightgbm,test,CO2,1,5,20.8597,0.417328,21.5182,0.658508,
+fusion_kan_gate_plus_lightgbm,test,CO2,10,5,36.5894,0.160516,36.0511,-0.538346,
+fusion_kan_gate_plus_lightgbm,test,CO2,30,5,41.3052,0.155856,40.846,-0.459211,
+fusion_kan_gate_plus_lightgbm,test,PM10,1,5,0.0315779,-0.305478,0.0241888,-0.00738915,
+fusion_kan_gate_plus_lightgbm,test,PM10,10,5,0.221403,-0.0354732,0.214618,-0.00678481,
+fusion_kan_gate_plus_lightgbm,test,PM10,30,5,0.613869,-0.0182978,0.602839,-0.0110306,
+fusion_kan_gate_plus_lightgbm,test,PM2.5,1,5,0.0277558,-0.359712,0.020413,-0.0073428,
+fusion_kan_gate_plus_lightgbm,test,PM2.5,10,5,0.201496,-0.0514476,0.193728,-0.00776749,
+fusion_kan_gate_plus_lightgbm,test,PM2.5,30,5,0.565724,-0.0205676,0.555297,-0.0104269,
+fusion_kan_gate_plus_lightgbm,test,TVOC,1,5,40.646,0.290525,42.8362,2.19017,
+fusion_kan_gate_plus_lightgbm,test,TVOC,10,5,46.5917,0.239052,47.2499,0.658236,
+fusion_kan_gate_plus_lightgbm,test,TVOC,30,5,50.0246,0.251499,53.1046,3.08001,
+fusion_kan_gate_plus_lightgbm,val,CO2,1,5,20.4976,0.368123,21.89,1.39243,
+fusion_kan_gate_plus_lightgbm,val,CO2,10,5,26.5288,0.225373,26.6354,0.106663,
+fusion_kan_gate_plus_lightgbm,val,CO2,30,5,27.5515,0.230148,27.5741,0.0226446,
+fusion_kan_gate_plus_lightgbm,val,PM10,1,5,0.00198526,-1.1009,0.000944956,-0.0010403,
+fusion_kan_gate_plus_lightgbm,val,PM10,10,5,0.0110119,-0.134367,0.0104406,-0.000571381,
+fusion_kan_gate_plus_lightgbm,val,PM10,30,5,0.0299833,-0.0361625,0.0289368,-0.00104643,
+fusion_kan_gate_plus_lightgbm,val,PM2.5,1,5,0.000918014,-1.59063,0.000354359,-0.000563655,
+fusion_kan_gate_plus_lightgbm,val,PM2.5,10,5,0.00462626,-0.270833,0.00413955,-0.000486707,
+fusion_kan_gate_plus_lightgbm,val,PM2.5,30,5,0.0126089,-0.084508,0.0123886,-0.000220349,
+fusion_kan_gate_plus_lightgbm,val,TVOC,1,5,37.4601,0.292208,38.7604,1.30033,
+fusion_kan_gate_plus_lightgbm,val,TVOC,10,5,38.5717,0.263531,39.404,0.832255,
+fusion_kan_gate_plus_lightgbm,val,TVOC,30,5,38.3255,0.282233,40.0504,1.72484,
+fusion_kan_gate_wo_chronos,test,CO2,1,5,29.3998,0.178779,21.5182,-7.88157,
+fusion_kan_gate_wo_chronos,test,CO2,10,5,41.688,0.0435363,36.0511,-5.63696,
+fusion_kan_gate_wo_chronos,test,CO2,30,5,44.4182,0.092237,40.846,-3.57221,
+fusion_kan_gate_wo_chronos,test,PM10,1,5,0.0263986,-0.0913563,0.0241888,-0.0022098,
+fusion_kan_gate_wo_chronos,test,PM10,10,5,0.217204,-0.0158343,0.214618,-0.00258566,
+fusion_kan_gate_wo_chronos,test,PM10,30,5,0.604413,-0.00261126,0.602839,-0.00157417,
+fusion_kan_gate_wo_chronos,test,PM2.5,1,5,0.0226134,-0.107795,0.020413,-0.00220041,
+fusion_kan_gate_wo_chronos,test,PM2.5,10,5,0.195866,-0.0220718,0.193728,-0.00213802,
+fusion_kan_gate_wo_chronos,test,PM2.5,30,5,0.555931,-0.00290169,0.555297,-0.000634279,
+fusion_kan_gate_wo_chronos,test,TVOC,1,5,42.9226,0.250787,42.8362,-0.0864629,
+fusion_kan_gate_wo_chronos,test,TVOC,10,5,51.6678,0.156148,47.2499,-4.41784,
+fusion_kan_gate_wo_chronos,test,TVOC,30,5,56.8218,0.149795,53.1046,-3.71723,
+fusion_kan_gate_wo_chronos,val,CO2,1,5,25.1711,0.224054,21.89,-3.28105,
+fusion_kan_gate_wo_chronos,val,CO2,10,5,27.1035,0.208591,26.6354,-0.468061,
+fusion_kan_gate_wo_chronos,val,CO2,30,5,28.226,0.211301,27.5741,-0.651817,
+fusion_kan_gate_wo_chronos,val,PM10,1,5,0.00268805,-1.84462,0.000944956,-0.00174309,
+fusion_kan_gate_wo_chronos,val,PM10,10,5,0.0113908,-0.173391,0.0104406,-0.000950201,
+fusion_kan_gate_wo_chronos,val,PM10,30,5,0.0302227,-0.0444359,0.0289368,-0.00128583,
+fusion_kan_gate_wo_chronos,val,PM2.5,1,5,0.00132779,-2.74701,0.000354359,-0.000973427,
+fusion_kan_gate_wo_chronos,val,PM2.5,10,5,0.00522066,-0.434116,0.00413955,-0.00108111,
+fusion_kan_gate_wo_chronos,val,PM2.5,30,5,0.0129084,-0.110268,0.0123886,-0.000519848,
+fusion_kan_gate_wo_chronos,val,TVOC,1,5,38.6768,0.269217,38.7604,0.0835532,
+fusion_kan_gate_wo_chronos,val,TVOC,10,5,39.4921,0.245958,39.404,-0.0881014,
+fusion_kan_gate_wo_chronos,val,TVOC,30,5,40.6079,0.239489,40.0504,-0.557531,
+fusion_kan_gate_wo_gnn,test,CO2,1,5,28.2952,0.209635,21.5182,-6.77694,
+fusion_kan_gate_wo_gnn,test,CO2,10,5,36.1129,0.171449,36.0511,-0.061798,
+fusion_kan_gate_wo_gnn,test,CO2,30,5,41.2055,0.157894,40.846,-0.359495,
+fusion_kan_gate_wo_gnn,test,PM10,1,5,0.042862,-0.771978,0.0241888,-0.0186732,
+fusion_kan_gate_wo_gnn,test,PM10,10,5,0.235165,-0.0998353,0.214618,-0.0205466,
+fusion_kan_gate_wo_gnn,test,PM10,30,5,0.630589,-0.0460333,0.602839,-0.0277507,
+fusion_kan_gate_wo_gnn,test,PM2.5,1,5,0.037495,-0.836823,0.020413,-0.017082,
+fusion_kan_gate_wo_gnn,test,PM2.5,10,5,0.213138,-0.112202,0.193728,-0.0194102,
+fusion_kan_gate_wo_gnn,test,PM2.5,30,5,0.577749,-0.0422619,0.555297,-0.0224526,
+fusion_kan_gate_wo_gnn,test,TVOC,1,5,42.0093,0.266728,42.8362,0.826843,
+fusion_kan_gate_wo_gnn,test,TVOC,10,5,47.0697,0.231245,47.2499,0.180242,
+fusion_kan_gate_wo_gnn,test,TVOC,30,5,54.4805,0.184827,53.1046,-1.37592,
+fusion_kan_gate_wo_gnn,val,CO2,1,5,24.7167,0.238061,21.89,-2.82666,
+fusion_kan_gate_wo_gnn,val,CO2,10,5,26.6429,0.22204,26.6354,-0.00748129,
+fusion_kan_gate_wo_gnn,val,CO2,30,5,27.5686,0.229669,27.5741,0.00552198,
+fusion_kan_gate_wo_gnn,val,PM10,1,5,0.00305436,-2.23228,0.000944956,-0.0021094,
+fusion_kan_gate_wo_gnn,val,PM10,10,5,0.0123445,-0.271635,0.0104406,-0.00190391,
+fusion_kan_gate_wo_gnn,val,PM10,30,5,0.0309356,-0.0690747,0.0289368,-0.0019988,
+fusion_kan_gate_wo_gnn,val,PM2.5,1,5,0.00152708,-3.30943,0.000354359,-0.00117272,
+fusion_kan_gate_wo_gnn,val,PM2.5,10,5,0.00541276,-0.486885,0.00413955,-0.00127321,
+fusion_kan_gate_wo_gnn,val,PM2.5,30,5,0.0129408,-0.113053,0.0123886,-0.000552222,
+fusion_kan_gate_wo_gnn,val,TVOC,1,5,38.1291,0.279568,38.7604,0.631336,
+fusion_kan_gate_wo_gnn,val,TVOC,10,5,38.962,0.256079,39.404,0.441965,
+fusion_kan_gate_wo_gnn,val,TVOC,30,5,40.3897,0.243576,40.0504,-0.339268,
+fusion_kan_gate_wo_sigkan,test,CO2,1,5,28.2417,0.21113,21.5182,-6.72342,
+fusion_kan_gate_wo_sigkan,test,CO2,10,5,37.2357,0.145688,36.0511,-1.18462,
+fusion_kan_gate_wo_sigkan,test,CO2,30,5,41.7307,0.147161,40.846,-0.8847,
+fusion_kan_gate_wo_sigkan,test,PM10,1,5,0.0386202,-0.596614,0.0241888,-0.0144314,
+fusion_kan_gate_wo_sigkan,test,PM10,10,5,0.226132,-0.0575902,0.214618,-0.0115138,
+fusion_kan_gate_wo_sigkan,test,PM10,30,5,0.631104,-0.0468863,0.602839,-0.0282649,
+fusion_kan_gate_wo_sigkan,test,PM2.5,1,5,0.0337172,-0.651751,0.020413,-0.0133042,
+fusion_kan_gate_wo_sigkan,test,PM2.5,10,5,0.20559,-0.0728139,0.193728,-0.0118621,
+fusion_kan_gate_wo_sigkan,test,PM2.5,30,5,0.578376,-0.0433927,0.555297,-0.0230793,
+fusion_kan_gate_wo_sigkan,test,TVOC,1,5,42.3956,0.259985,42.8362,0.440549,
+fusion_kan_gate_wo_sigkan,test,TVOC,10,5,47.9406,0.217021,47.2499,-0.690702,
+fusion_kan_gate_wo_sigkan,test,TVOC,30,5,54.3616,0.186605,53.1046,-1.25707,
+fusion_kan_gate_wo_sigkan,val,CO2,1,5,24.72,0.237957,21.89,-2.83002,
+fusion_kan_gate_wo_sigkan,val,CO2,10,5,26.5522,0.22469,26.6354,0.0832793,
+fusion_kan_gate_wo_sigkan,val,CO2,30,5,27.5969,0.228878,27.5741,-0.022785,
+fusion_kan_gate_wo_sigkan,val,PM10,1,5,0.00214759,-1.27269,0.000944956,-0.00120264,
+fusion_kan_gate_wo_sigkan,val,PM10,10,5,0.0107187,-0.10416,0.0104406,-0.000278142,
+fusion_kan_gate_wo_sigkan,val,PM10,30,5,0.0312871,-0.0812208,0.0289368,-0.00235027,
+fusion_kan_gate_wo_sigkan,val,PM2.5,1,5,0.000916616,-1.58669,0.000354359,-0.000562257,
+fusion_kan_gate_wo_sigkan,val,PM2.5,10,5,0.00447622,-0.229616,0.00413955,-0.000336663,
+fusion_kan_gate_wo_sigkan,val,PM2.5,30,5,0.0130308,-0.12079,0.0123886,-0.000642183,
+fusion_kan_gate_wo_sigkan,val,TVOC,1,5,38.4739,0.273053,38.7604,0.286533,
+fusion_kan_gate_wo_sigkan,val,TVOC,10,5,39.062,0.254169,39.404,0.341955,
+fusion_kan_gate_wo_sigkan,val,TVOC,30,5,39.9676,0.25148,40.0504,0.0827616,
+fusion_mean,test,CO2,1,5,28.9261,0.192011,21.5182,-7.40785,
+fusion_mean,test,CO2,10,5,38.072,0.1265,36.0511,-2.02094,
+fusion_mean,test,CO2,30,5,43.0165,0.120883,40.846,-2.1705,
+fusion_mean,test,PM10,1,5,0.0348314,-0.43998,0.0241888,-0.0106426,
+fusion_mean,test,PM10,10,5,0.226126,-0.0575623,0.214618,-0.0115079,
+fusion_mean,test,PM10,30,5,0.620262,-0.0289015,0.602839,-0.017423,
+fusion_mean,test,PM2.5,1,5,0.0301935,-0.47913,0.020413,-0.00978047,
+fusion_mean,test,PM2.5,10,5,0.203711,-0.0630061,0.193728,-0.00998253,
+fusion_mean,test,PM2.5,30,5,0.568914,-0.0263238,0.555297,-0.0136177,
+fusion_mean,test,TVOC,1,5,42.9457,0.250384,42.8362,-0.10951,
+fusion_mean,test,TVOC,10,5,48.1257,0.213999,47.2499,-0.875728,
+fusion_mean,test,TVOC,30,5,55.5543,0.16876,53.1046,-2.44969,
+fusion_mean,val,CO2,1,5,25.1003,0.226234,21.89,-3.21031,
+fusion_mean,val,CO2,10,5,27.0647,0.209726,26.6354,-0.429212,
+fusion_mean,val,CO2,30,5,28.3782,0.207047,27.5741,-0.804089,
+fusion_mean,val,PM10,1,5,0.0030687,-2.24745,0.000944956,-0.00212375,
+fusion_mean,val,PM10,10,5,0.0122985,-0.266901,0.0104406,-0.00185796,
+fusion_mean,val,PM10,30,5,0.030801,-0.064423,0.0289368,-0.0018642,
+fusion_mean,val,PM2.5,1,5,0.00138103,-2.89727,0.000354359,-0.00102667,
+fusion_mean,val,PM2.5,10,5,0.00584042,-0.604364,0.00413955,-0.00170087,
+fusion_mean,val,PM2.5,30,5,0.0130454,-0.122053,0.0123886,-0.000656858,
+fusion_mean,val,TVOC,1,5,38.9903,0.263295,38.7604,-0.2299,
+fusion_mean,val,TVOC,10,5,39.3529,0.248616,39.404,0.0511119,
+fusion_mean,val,TVOC,30,5,40.9641,0.232818,40.0504,-0.913716,
+fusion_mlp_gate,test,CO2,1,5,28.0647,0.216071,21.5182,-6.54652,
+fusion_mlp_gate,test,CO2,10,5,36.7572,0.156667,36.0511,-0.706097,
+fusion_mlp_gate,test,CO2,30,5,41.2742,0.15649,40.846,-0.428218,
+fusion_mlp_gate,test,PM10,1,5,0.036478,-0.508053,0.0241888,-0.0122892,
+fusion_mlp_gate,test,PM10,10,5,0.22297,-0.0428001,0.214618,-0.00835143,
+fusion_mlp_gate,test,PM10,30,5,0.630373,-0.0456743,0.602839,-0.0275342,
+fusion_mlp_gate,test,PM2.5,1,5,0.031946,-0.564984,0.020413,-0.011533,
+fusion_mlp_gate,test,PM2.5,10,5,0.205942,-0.0746488,0.193728,-0.0122137,
+fusion_mlp_gate,test,PM2.5,30,5,0.578998,-0.044515,0.555297,-0.0237015,
+fusion_mlp_gate,test,TVOC,1,5,41.833,0.269806,42.8362,1.0032,
+fusion_mlp_gate,test,TVOC,10,5,46.9556,0.233108,47.2499,0.294312,
+fusion_mlp_gate,test,TVOC,30,5,54.0801,0.190817,53.1046,-0.975572,
+fusion_mlp_gate,val,CO2,1,5,24.665,0.239654,21.89,-2.77498,
+fusion_mlp_gate,val,CO2,10,5,26.5609,0.224437,26.6354,0.0745944,
+fusion_mlp_gate,val,CO2,30,5,27.5325,0.230679,27.5741,0.0416635,
+fusion_mlp_gate,val,PM10,1,5,0.00214315,-1.26799,0.000944956,-0.00119819,
+fusion_mlp_gate,val,PM10,10,5,0.0107951,-0.112027,0.0104406,-0.000354505,
+fusion_mlp_gate,val,PM10,30,5,0.0300431,-0.0382316,0.0289368,-0.0011063,
+fusion_mlp_gate,val,PM2.5,1,5,0.00100541,-1.83728,0.000354359,-0.000651056,
+fusion_mlp_gate,val,PM2.5,10,5,0.00447931,-0.230467,0.00413955,-0.000339761,
+fusion_mlp_gate,val,PM2.5,30,5,0.0124913,-0.0743867,0.0123886,-0.000102675,
+fusion_mlp_gate,val,TVOC,1,5,38.0859,0.280382,38.7604,0.674443,
+fusion_mlp_gate,val,TVOC,10,5,38.7863,0.259435,39.404,0.617745,
+fusion_mlp_gate,val,TVOC,30,5,39.7624,0.255325,40.0504,0.288036,
+fusion_mlp_gate_plus_lightgbm,test,CO2,1,5,20.805,0.418855,21.5182,0.713185,
+fusion_mlp_gate_plus_lightgbm,test,CO2,10,5,36.2815,0.16758,36.0511,-0.23045,
+fusion_mlp_gate_plus_lightgbm,test,CO2,30,5,41.3343,0.155263,40.846,-0.488264,
+fusion_mlp_gate_plus_lightgbm,test,PM10,1,5,0.0314406,-0.299802,0.0241888,-0.00725186,
+fusion_mlp_gate_plus_lightgbm,test,PM10,10,5,0.221108,-0.0340923,0.214618,-0.00648955,
+fusion_mlp_gate_plus_lightgbm,test,PM10,30,5,0.612921,-0.0167253,0.602839,-0.0100826,
+fusion_mlp_gate_plus_lightgbm,test,PM2.5,1,5,0.0280168,-0.372497,0.020413,-0.00760378,
+fusion_mlp_gate_plus_lightgbm,test,PM2.5,10,5,0.202329,-0.0557988,0.193728,-0.00860135,
+fusion_mlp_gate_plus_lightgbm,test,PM2.5,30,5,0.565,-0.019262,0.555297,-0.00970315,
+fusion_mlp_gate_plus_lightgbm,test,TVOC,1,5,40.4348,0.294211,42.8362,2.40136,
+fusion_mlp_gate_plus_lightgbm,test,TVOC,10,5,46.5674,0.239448,47.2499,0.682498,
+fusion_mlp_gate_plus_lightgbm,test,TVOC,30,5,49.958,0.252496,53.1046,3.14659,
+fusion_mlp_gate_plus_lightgbm,val,CO2,1,5,20.4373,0.369979,21.89,1.45266,
+fusion_mlp_gate_plus_lightgbm,val,CO2,10,5,26.5282,0.22539,26.6354,0.107244,
+fusion_mlp_gate_plus_lightgbm,val,CO2,30,5,27.5258,0.230866,27.5741,0.0483756,
+fusion_mlp_gate_plus_lightgbm,val,PM10,1,5,0.00153562,-0.625067,0.000944956,-0.000590661,
+fusion_mlp_gate_plus_lightgbm,val,PM10,10,5,0.010676,-0.0997577,0.0104406,-0.000235404,
+fusion_mlp_gate_plus_lightgbm,val,PM10,30,5,0.0294621,-0.0181512,0.0289368,-0.000525237,
+fusion_mlp_gate_plus_lightgbm,val,PM2.5,1,5,0.000736037,-1.0771,0.000354359,-0.000381678,
+fusion_mlp_gate_plus_lightgbm,val,PM2.5,10,5,0.00443012,-0.216955,0.00413955,-0.000290571,
+fusion_mlp_gate_plus_lightgbm,val,PM2.5,30,5,0.0122213,-0.0511681,0.0123886,0.000167274,
+fusion_mlp_gate_plus_lightgbm,val,TVOC,1,5,37.3463,0.294357,38.7604,1.41405,
+fusion_mlp_gate_plus_lightgbm,val,TVOC,10,5,38.5219,0.264482,39.404,0.882095,
+fusion_mlp_gate_plus_lightgbm,val,TVOC,30,5,38.2265,0.284088,40.0504,1.82389,
+fusion_mlp_gate_wo_chronos,test,CO2,1,5,29.2976,0.181634,21.5182,-7.77936,
+fusion_mlp_gate_wo_chronos,test,CO2,10,5,41.9335,0.0379035,36.0511,-5.88247,
+fusion_mlp_gate_wo_chronos,test,CO2,30,5,44.3921,0.0927695,40.846,-3.54615,
+fusion_mlp_gate_wo_chronos,test,PM10,1,5,0.026191,-0.082774,0.0241888,-0.0020022,
+fusion_mlp_gate_wo_chronos,test,PM10,10,5,0.216279,-0.011511,0.214618,-0.00166127,
+fusion_mlp_gate_wo_chronos,test,PM10,30,5,0.604268,-0.00237125,0.602839,-0.00142948,
+fusion_mlp_gate_wo_chronos,test,PM2.5,1,5,0.022325,-0.0936677,0.020413,-0.00191204,
+fusion_mlp_gate_wo_chronos,test,PM2.5,10,5,0.195159,-0.0183832,0.193728,-0.00143116,
+fusion_mlp_gate_wo_chronos,test,PM2.5,30,5,0.555739,-0.00255435,0.555297,-0.000441742,
+fusion_mlp_gate_wo_chronos,test,TVOC,1,5,42.9834,0.249726,42.8362,-0.14723,
+fusion_mlp_gate_wo_chronos,test,TVOC,10,5,51.7545,0.154732,47.2499,-4.50452,
+fusion_mlp_gate_wo_chronos,test,TVOC,30,5,56.6653,0.152136,53.1046,-3.56074,
+fusion_mlp_gate_wo_chronos,val,CO2,1,5,25.1462,0.224821,21.89,-3.25616,
+fusion_mlp_gate_wo_chronos,val,CO2,10,5,27.0847,0.209141,26.6354,-0.449238,
+fusion_mlp_gate_wo_chronos,val,CO2,30,5,28.2191,0.211494,27.5741,-0.644932,
+fusion_mlp_gate_wo_chronos,val,PM10,1,5,0.00246744,-1.61117,0.000944956,-0.00152249,
+fusion_mlp_gate_wo_chronos,val,PM10,10,5,0.011086,-0.141997,0.0104406,-0.000645443,
+fusion_mlp_gate_wo_chronos,val,PM10,30,5,0.0300885,-0.0397996,0.0289368,-0.00115167,
+fusion_mlp_gate_wo_chronos,val,PM2.5,1,5,0.00120132,-2.39013,0.000354359,-0.000846963,
+fusion_mlp_gate_wo_chronos,val,PM2.5,10,5,0.00502165,-0.379447,0.00413955,-0.000882098,
+fusion_mlp_gate_wo_chronos,val,PM2.5,30,5,0.0126799,-0.0906107,0.0123886,-0.000291302,
+fusion_mlp_gate_wo_chronos,val,TVOC,1,5,38.6489,0.269746,38.7604,0.111533,
+fusion_mlp_gate_wo_chronos,val,TVOC,10,5,39.4825,0.246141,39.404,-0.0785077,
+fusion_mlp_gate_wo_chronos,val,TVOC,30,5,40.5748,0.240108,40.0504,-0.524447,
+fusion_mlp_gate_wo_gnn,test,CO2,1,5,28.2807,0.210039,21.5182,-6.76247,
+fusion_mlp_gate_wo_gnn,test,CO2,10,5,36.0599,0.172665,36.0511,-0.00882441,
+fusion_mlp_gate_wo_gnn,test,CO2,30,5,41.1512,0.159003,40.846,-0.305232,
+fusion_mlp_gate_wo_gnn,test,PM10,1,5,0.0447405,-0.849637,0.0241888,-0.0205517,
+fusion_mlp_gate_wo_gnn,test,PM10,10,5,0.238125,-0.113678,0.214618,-0.0235065,
+fusion_mlp_gate_wo_gnn,test,PM10,30,5,0.638845,-0.0597275,0.602839,-0.036006,
+fusion_mlp_gate_wo_gnn,test,PM2.5,1,5,0.0390031,-0.910701,0.020413,-0.0185901,
+fusion_mlp_gate_wo_gnn,test,PM2.5,10,5,0.215861,-0.126411,0.193728,-0.0221333,
+fusion_mlp_gate_wo_gnn,test,PM2.5,30,5,0.585472,-0.0561939,0.555297,-0.0301753,
+fusion_mlp_gate_wo_gnn,test,TVOC,1,5,41.9485,0.267791,42.8362,0.887723,
+fusion_mlp_gate_wo_gnn,test,TVOC,10,5,47.0922,0.230877,47.2499,0.157731,
+fusion_mlp_gate_wo_gnn,test,TVOC,30,5,54.5124,0.184349,53.1046,-1.40783,
+fusion_mlp_gate_wo_gnn,val,CO2,1,5,24.7155,0.238098,21.89,-2.82547,
+fusion_mlp_gate_wo_gnn,val,CO2,10,5,26.6333,0.222322,26.6354,0.0021546,
+fusion_mlp_gate_wo_gnn,val,CO2,30,5,27.5509,0.230164,27.5741,0.0232293,
+fusion_mlp_gate_wo_gnn,val,PM10,1,5,0.00294302,-2.11445,0.000944956,-0.00199807,
+fusion_mlp_gate_wo_gnn,val,PM10,10,5,0.0116273,-0.197762,0.0104406,-0.00118679,
+fusion_mlp_gate_wo_gnn,val,PM10,30,5,0.0305748,-0.0566035,0.0289368,-0.00163793,
+fusion_mlp_gate_wo_gnn,val,PM2.5,1,5,0.00140295,-2.95913,0.000354359,-0.00104859,
+fusion_mlp_gate_wo_gnn,val,PM2.5,10,5,0.00479407,-0.31693,0.00413955,-0.000654516,
+fusion_mlp_gate_wo_gnn,val,PM2.5,30,5,0.0126135,-0.0849032,0.0123886,-0.000224943,
+fusion_mlp_gate_wo_gnn,val,TVOC,1,5,38.1237,0.279668,38.7604,0.63664,
+fusion_mlp_gate_wo_gnn,val,TVOC,10,5,38.951,0.256289,39.404,0.452985,
+fusion_mlp_gate_wo_gnn,val,TVOC,30,5,40.3706,0.243933,40.0504,-0.320231,
+fusion_mlp_gate_wo_sigkan,test,CO2,1,5,28.2529,0.210817,21.5182,-6.73463,
+fusion_mlp_gate_wo_sigkan,test,CO2,10,5,37.7483,0.133927,36.0511,-1.69724,
+fusion_mlp_gate_wo_sigkan,test,CO2,30,5,41.5176,0.151516,40.846,-0.671587,
+fusion_mlp_gate_wo_sigkan,test,PM10,1,5,0.0388143,-0.60464,0.0241888,-0.0146255,
+fusion_mlp_gate_wo_sigkan,test,PM10,10,5,0.226771,-0.060579,0.214618,-0.0121529,
+fusion_mlp_gate_wo_sigkan,test,PM10,30,5,0.633943,-0.0515962,0.602839,-0.0311042,
+fusion_mlp_gate_wo_sigkan,test,PM2.5,1,5,0.0335324,-0.642698,0.020413,-0.0131194,
+fusion_mlp_gate_wo_sigkan,test,PM2.5,10,5,0.20513,-0.0704136,0.193728,-0.0114021,
+fusion_mlp_gate_wo_sigkan,test,PM2.5,30,5,0.580628,-0.0474546,0.555297,-0.025331,
+fusion_mlp_gate_wo_sigkan,test,TVOC,1,5,42.3704,0.260426,42.8362,0.465762,
+fusion_mlp_gate_wo_sigkan,test,TVOC,10,5,47.6008,0.222571,47.2499,-0.350858,
+fusion_mlp_gate_wo_sigkan,test,TVOC,30,5,54.2895,0.187684,53.1046,-1.18497,
+fusion_mlp_gate_wo_sigkan,val,CO2,1,5,24.7209,0.237931,21.89,-2.83089,
+fusion_mlp_gate_wo_sigkan,val,CO2,10,5,26.5906,0.223568,26.6354,0.0448457,
+fusion_mlp_gate_wo_sigkan,val,CO2,30,5,27.6124,0.228446,27.5741,-0.0382434,
+fusion_mlp_gate_wo_sigkan,val,PM10,1,5,0.00212076,-1.2443,0.000944956,-0.00117581,
+fusion_mlp_gate_wo_sigkan,val,PM10,10,5,0.0107311,-0.105441,0.0104406,-0.000290574,
+fusion_mlp_gate_wo_sigkan,val,PM10,30,5,0.0311901,-0.0778691,0.0289368,-0.00225329,
+fusion_mlp_gate_wo_sigkan,val,PM2.5,1,5,0.000905071,-1.55411,0.000354359,-0.000550712,
+fusion_mlp_gate_wo_sigkan,val,PM2.5,10,5,0.00459965,-0.263524,0.00413955,-0.000460099,
+fusion_mlp_gate_wo_sigkan,val,PM2.5,30,5,0.0129292,-0.112059,0.0123886,-0.000540663,
+fusion_mlp_gate_wo_sigkan,val,TVOC,1,5,38.4877,0.272791,38.7604,0.272699,
+fusion_mlp_gate_wo_sigkan,val,TVOC,10,5,39.0675,0.254065,39.404,0.336477,
+fusion_mlp_gate_wo_sigkan,val,TVOC,30,5,39.9642,0.251544,40.0504,0.0861783,
+fusion_ridge,test,CO2,1,5,32.1964,0.100663,21.5182,-10.6781,
+fusion_ridge,test,CO2,10,5,40.6088,0.0682984,36.0511,-4.55769,
+fusion_ridge,test,CO2,30,5,45.517,0.0697803,40.846,-4.67104,
+fusion_ridge,test,PM10,1,5,0.0322717,-0.334161,0.0241888,-0.00808294,
+fusion_ridge,test,PM10,10,5,0.237925,-0.112745,0.214618,-0.0233069,
+fusion_ridge,test,PM10,30,5,0.65926,-0.093592,0.602839,-0.0564209,
+fusion_ridge,test,PM2.5,1,5,0.0217218,-0.0641186,0.020413,-0.00130885,
+fusion_ridge,test,PM2.5,10,5,0.200281,-0.0451091,0.193728,-0.0065528,
+fusion_ridge,test,PM2.5,30,5,0.571197,-0.0304422,0.555297,-0.0159006,
+fusion_ridge,test,TVOC,1,5,42.7998,0.25293,42.8362,0.0363646,
+fusion_ridge,test,TVOC,10,5,48.5222,0.207523,47.2499,-1.27225,
+fusion_ridge,test,TVOC,30,5,56.1926,0.159209,53.1046,-3.08803,
+fusion_ridge,val,CO2,1,5,28.6244,0.117597,21.89,-6.73441,
+fusion_ridge,val,CO2,10,5,30.6102,0.106198,26.6354,-3.97473,
+fusion_ridge,val,CO2,30,5,31.7122,0.113887,27.5741,-4.13809,
+fusion_ridge,val,PM10,1,5,0.00209122,-1.21304,0.000944956,-0.00114627,
+fusion_ridge,val,PM10,10,5,0.0154819,-0.594825,0.0104406,-0.0050413,
+fusion_ridge,val,PM10,30,5,0.0449275,-0.552606,0.0289368,-0.0159907,
+fusion_ridge,val,PM2.5,1,5,0.00103809,-1.9295,0.000354359,-0.000683734,
+fusion_ridge,val,PM2.5,10,5,0.00742627,-1.04,0.00413955,-0.00328671,
+fusion_ridge,val,PM2.5,30,5,0.0229971,-0.978007,0.0123886,-0.0106085,
+fusion_ridge,val,TVOC,1,5,38.9155,0.264708,38.7604,-0.15509,
+fusion_ridge,val,TVOC,10,5,39.3563,0.248551,39.404,0.0477192,
+fusion_ridge,val,TVOC,30,5,40.8266,0.235394,40.0504,-0.776189,
+fusion_weighted,test,CO2,1,5,28.3867,0.207077,21.5182,-6.86851,
+fusion_weighted,test,CO2,10,5,37.102,0.148756,36.0511,-1.05091,
+fusion_weighted,test,CO2,30,5,41.4298,0.153309,40.846,-0.583855,
+fusion_weighted,test,PM10,1,5,0.0383284,-0.584552,0.0241888,-0.0141396,
+fusion_weighted,test,PM10,10,5,0.224673,-0.0507673,0.214618,-0.010055,
+fusion_weighted,test,PM10,30,5,0.604369,-0.0025387,0.602839,-0.00153043,
+fusion_weighted,test,PM2.5,1,5,0.0315478,-0.545475,0.020413,-0.0111348,
+fusion_weighted,test,PM2.5,10,5,0.206398,-0.0770317,0.193728,-0.0126703,
+fusion_weighted,test,PM2.5,30,5,0.570305,-0.028832,0.555297,-0.015008,
+fusion_weighted,test,TVOC,1,5,42.436,0.259281,42.8362,0.400182,
+fusion_weighted,test,TVOC,10,5,47.8039,0.219254,47.2499,-0.553948,
+fusion_weighted,test,TVOC,30,5,54.8066,0.179948,53.1046,-1.70201,
+fusion_weighted,val,CO2,1,5,24.7021,0.23851,21.89,-2.81209,
+fusion_weighted,val,CO2,10,5,26.5423,0.224978,26.6354,0.0931192,
+fusion_weighted,val,CO2,30,5,27.5476,0.230256,27.5741,0.0265404,
+fusion_weighted,val,PM10,1,5,0.00190553,-1.01653,0.000944956,-0.000960575,
+fusion_weighted,val,PM10,10,5,0.0106278,-0.0947955,0.0104406,-0.000187233,
+fusion_weighted,val,PM10,30,5,0.030054,-0.0386059,0.0289368,-0.00111713,
+fusion_weighted,val,PM2.5,1,5,0.000915978,-1.58489,0.000354359,-0.000561619,
+fusion_weighted,val,PM2.5,10,5,0.00415204,-0.140566,0.00413955,-1.24916e-05,
+fusion_weighted,val,PM2.5,30,5,0.0127196,-0.0940295,0.0123886,-0.00033105,
+fusion_weighted,val,TVOC,1,5,38.3236,0.275891,38.7604,0.43675,
+fusion_weighted,val,TVOC,10,5,39.0289,0.254802,39.404,0.37509,
+fusion_weighted,val,TVOC,30,5,40.1706,0.247678,40.0504,-0.120252,
