@@ -127,7 +127,9 @@ el ajuste es determinista. Chronos: 2 trials (estandarizar o no).
 El CSV va a `results/tuning/{modelo}_h{h}.csv`; la base SQLite no se versiona. Los
 hiperparámetros ganadores se congelan en el YAML y se commitean antes de las semillas 1–4.
 El test no entra en el objetivo. Si un modelo proyecta más de unas 2 horas, se baja el
-presupuesto en vez de dejarlo correr. Las redes reportadas corren en CPU.
+presupuesto en vez de dejarlo correr. Las redes reportadas corren en CPU, con los hilos
+de `torch_threads`. El resultado también depende de la máquina: una corrida publicada se
+reproduce bit a bit solo en la máquina que la generó.
 
 `target_mode: delta` (default) predice Δ estandarizado y reconstruye ŷ = inversa(z(t) + Δ̂).
 `level` predice z(t + h). Se elige con val. Chronos-2 queda en `level` porque es zero-shot.
