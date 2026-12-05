@@ -16,8 +16,10 @@ corre sus modelos en su máquina; un modelo completo se corre con `scripts/run_m
    train/val/test.
 3. El escalador se ajusta solo con train (`data/processed/scaler.json`) y se reutiliza.
 4. `Level` y `Risk` nunca son entradas ni objetivos: el riesgo se calcula de los pronósticos.
-5. El split de test solo se lee en `iaq evaluate`. `iaq train` escribe predicciones de test,
-   pero ninguna decisión (early stopping, selección, tuning, pesos de fusión) puede usarlas.
+5. Ninguna decisión (early stopping, selección, tuning, pesos de fusión) usa el test.
+   `iaq train` y `iaq fuse` escriben predicciones de test con el modelo ya cerrado.
+   `iaq complement` y `iaq robustness` reportan el test sin elegir nada. `iaq evaluate`
+   lee el test para las métricas.
 6. Semillas fijas (`iaq.utils.set_seed`) y ejecución determinista.
 
 Si algo de esto choca con los datos o con una librería, detente y pregunta antes de seguir.
@@ -105,17 +107,17 @@ usar `ForecastModel._to_long` o `results.to_frame`.
   `configs/notion.yaml`. Archivos, ramas y scripts con nombres técnicos, nunca de personas.
 - Comentarios solo cuando explican un porqué que el código no dice.
 
-## Módulos pendientes
+## Módulos
 
-| Módulo | Estado | Diseño |
-|---|---|---|
-| `models/lightgbm.py` | implementado | rezagos + estadísticos; uno por objetivo; modo delta/level |
-| `models/sigkan.py` | implementado | `SigKAN(unit, sig_level=2)` + Flatten + Dense(4), backend torch |
-| `models/gnn.py` | implementado | GAT, grafo aprendido; se corre con `scripts/run_model.sh gnn` |
-| `models/chronos.py` | implementado | `Chronos2Pipeline` zero-shot, mediana en t + h, semilla 0 |
-| `fusion.py` + `iaq fuse` | implementado | media, mejor experto, pesos, ridge y compuertas KAN/MLP; grilla con corte temporal dentro del tramo de val |
-| `complementarity.py` + `iaq complement` | implementado | correlaciones de error, tramo ganador y techo del oráculo; re-ejecutable al llegar la GNN |
-| `robustness.py` + `iaq robustness` | implementado | falla de un sensor en las últimas filas; solo test, sin reentrenar; `robustness/` no entra en evaluate |
+| Módulo | Diseño |
+|---|---|
+| `models/lightgbm.py` | rezagos + estadísticos; uno por objetivo; modo delta/level |
+| `models/sigkan.py` | `SigKAN(unit, sig_level=2)` + Flatten + Dense(4), backend torch |
+| `models/gnn.py` | GAT, grafo aprendido; se corre con `scripts/run_model.sh gnn` |
+| `models/chronos.py` | `Chronos2Pipeline` zero-shot, mediana en t + h, semilla 0 |
+| `fusion.py` + `iaq fuse` | media, mejor experto, pesos, ridge y compuertas KAN/MLP; grilla con corte temporal dentro del tramo de val |
+| `complementarity.py` + `iaq complement` | correlaciones de error, tramo ganador y techo del oráculo; si falta un experto de los tres, marca las tablas como preliminares |
+| `robustness.py` + `iaq robustness` | falla de un sensor en las últimas filas; solo test, sin reentrenar; `robustness/` no entra en evaluate |
 
 ## Tuning (`iaq tune`)
 

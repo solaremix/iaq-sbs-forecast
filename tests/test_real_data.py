@@ -44,7 +44,7 @@ def test_85_segments(prepared):
 
 
 def test_divided_segments_match_reference(prepared):
-    # Referencia del protocolo: con L = 30 y h <= 30, ~25 tramos (~89 % de filas)
+    # Referencia del protocolo: con L = 30 y h <= 30, 25 tramos (88,8 % de las filas).
     assert prepared.report["n_segments_divided"] == 25
     assert prepared.report["rows_in_divided_segments_frac"] == pytest.approx(0.888, abs=0.005)
 
