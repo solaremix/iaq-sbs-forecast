@@ -36,6 +36,7 @@ cp .env.example .env          # y completa IAQ_TRAINED_BY
 | `IAQ_ALLOWED_MODELS` | Opcional. Modelos permitidos en esta máquina, separados por comas. |
 | `IAQ_PREDICTIONS_REPO` | Repo privado (`dueño/repo`) donde se guardan las predicciones. |
 | `NOTION_TOKEN`, `NOTION_RUNS_DATABASE_ID` | Opcionales. Solo para `iaq evaluate --notion`. |
+| `IAQ_CHECKPOINT_DIR` | Opcional. Carpeta de pesos. Los tests la fijan para no escribir en `checkpoints/`. |
 
 `.env` no se versiona. Las variables ya exportadas en la terminal tienen prioridad.
 
@@ -47,31 +48,46 @@ SHA-256 contra `sha256` en `configs/data.yaml` y se detiene si no coincide.
 ## Uso
 
 ```bash
-uv run iaq prepare                                 # tramos, split, ventanas y escalador → data/processed/
-uv run iaq tune --model sigkan --all --freeze      # Optuna sobre validación; congela el YAML
-uv run iaq train --model sigkan --all              # todas las semillas y horizontes
+uv run iaq prepare                              # tramos, split, ventanas y escalador → data/processed/
+uv run iaq tune --model sigkan --all --freeze   # Optuna sobre validación; congela el YAML
+uv run iaq train --model sigkan --all           # todas las semillas y horizontes
 uv run iaq train --model lightgbm --horizon 10 --seed 0
-bash scripts/predictions.sh pull                   # baja las predicciones de todos los modelos
-uv run iaq fuse --all-methods --all --allow-missing   # sin GNN hace falta --allow-missing
-uv run iaq complement                              # complementariedad; suma la GNN si ya está
-uv run iaq robustness                             # falla de sensor en test; no reentrena
-uv run iaq evaluate                                # tablas → results/tables/, figuras → results/figures/
-uv run iaq evaluate --notion                       # además publica en Notion (requiere .env)
-bash scripts/refresh_with_gnn.sh                   # cuando ya están las predicciones de la GNN
+bash scripts/predictions.sh pull                # baja las predicciones del repo privado
+uv run iaq fuse --all-methods --all             # media, mejor, pesos, ridge y compuertas
+uv run iaq fuse --all-methods --all --ablations # además, compuertas sin cada experto y con LightGBM
+uv run iaq complement                           # correlación de errores, tramo ganador y techo del oráculo
+uv run iaq robustness                           # falla de sensor en test; no reentrena
+uv run iaq evaluate                             # tablas → results/tables/, figuras → results/figures/
+uv run iaq evaluate --notion                    # además publica en Notion (requiere .env)
+uv run iaq evaluate --no-figures                # solo tablas
+bash scripts/refresh_with_gnn.sh                # rehace fusión, complementariedad, robustez y evaluate
 ```
 
-`scripts/refresh_with_gnn.sh` rehace, sin entrenar, la fusión (`iaq fuse --all-methods --all`,
-sin `--allow-missing`), la complementariedad, la falla de sensor de la GNN y de las fusiones,
-`results/tables/robustness.csv` y `iaq evaluate`. Exige las predicciones de la GNN para
-todos los horizontes y semillas. La falla de sensor de la GNN necesita sus checkpoints, que
-quedan en la máquina que la entrenó: allí se corre `uv run iaq robustness --only gnn` y
-`bash scripts/predictions.sh push robustness`, y el script usa esos pronósticos. Las tablas dejan de decir PRELIMINAR solo cuando están SigKAN, la GNN y Chronos-2.
+`iaq tune --trials` cambia el total del estudio; si no se pasa, usa el del YAML.
+`iaq train --skip-existing` no reentrena un Parquet que ya sea válido; lo usa
+`scripts/run_model.sh`.
 
 Modelos: `persistence`, `lightgbm`, `sigkan`, `gnn` y `chronos`. Cada uno tiene su
 `configs/<modelo>.yaml`; el protocolo de datos está en `configs/data.yaml`. `iaq fuse`
-combina SigKAN, la GNN y Chronos-2. Se ajusta solo con sus predicciones de validación,
-que son algo optimistas porque esos modelos usaron validación para early stopping. Sin
-la GNN hay que pasar `--allow-missing`.
+combina SigKAN, la GNN y Chronos-2 (métodos `mean`, `best`, `weighted`, `ridge`,
+`kan_gate` y `mlp_gate`). Se ajusta solo con sus predicciones de validación, que son
+algo optimistas porque esos modelos usaron validación para early stopping.
+`--allow-missing` sigue si falta algún experto; con los tres no hace falta.
+`--ablations` añade las compuertas sin cada experto (`fusion_*_wo_<experto>`) y con
+LightGBM (`fusion_*_plus_lightgbm`).
+
+`iaq robustness` no entra en `evaluate` ni en Notion. Sin `--only` corre persistencia,
+LightGBM, SigKAN, Chronos-2 y la fusión, cada uno en su proceso. `--only` acepta uno de
+esos nombres o `gnn`: la GNN se corre en la máquina que tiene sus checkpoints
+(`uv run iaq robustness --only gnn` y `bash scripts/predictions.sh push robustness`).
+
+`scripts/refresh_with_gnn.sh` rehace, sin entrenar, la fusión (`iaq fuse --all-methods --all`),
+la complementariedad, la falla de sensor de la GNN (si aún no están sus pronósticos) y de
+las fusiones, `results/tables/robustness.csv` e `iaq evaluate`. Exige las predicciones de
+la GNN para todos los horizontes y semillas. Las tablas llevan la nota PRELIMINAR solo
+cuando falta SigKAN, la GNN o Chronos-2.
+
+`scripts/predictions.sh push` recibe el nombre de la carpeta (`gnn`, `robustness`, …).
 
 ### Correr un modelo completo en otra máquina
 
@@ -110,7 +126,9 @@ Los parámetros están en `configs/data.yaml` y el reporte de cada preparación 
   (`gap`) al inicio de val y de test. Ninguna ventana cruza un tramo ni un bloque. Los tramos
   que no admiten al menos una ventana en val y en test para el horizonte máximo van
   completos a train.
-- El escalador se ajusta solo con train. El split de test solo se lee en `evaluate`.
+- El escalador se ajusta solo con train. Ninguna decisión usa el test: `train` y `fuse`
+  escriben sus predicciones con el modelo ya cerrado; `complement` y `robustness` lo
+  reportan sin elegir nada; `evaluate` calcula las métricas.
 - **Riesgo:** se calcula a partir de las 4 concentraciones (reales o pronosticadas) con
   `src/iaq/risk.py`, como el máximo de las categorías de cada contaminante.
 
@@ -134,7 +152,7 @@ validado con pandera al escribir y al leer:
 Las predicciones incluyen `y_true`, es decir, valores del dataset, que no es público. Por eso
 `results/predictions/` no se versiona en este repo: es un clon del repo privado indicado en
 `IAQ_PREDICTIONS_REPO` y se sincroniza con `scripts/predictions.sh pull` y
-`scripts/predictions.sh push <modelo>`. Sí se versionan el tuning, las tablas y las figuras,
+`scripts/predictions.sh push <carpeta>`. Sí se versionan el tuning, las tablas y las figuras,
 que solo contienen métricas agregadas.
 
 Los metadatos de cada corrida (quién entrenó, commit, fecha, dispositivo, tiempos,
@@ -148,7 +166,7 @@ figuras base. El tuning deja sus trials en `results/tuning/`.
 
 ```
 configs/            data.yaml, notion.yaml y un YAML por modelo (validados con pydantic)
-scripts/            run_model.sh (modelo completo) y predictions.sh (repo privado de predicciones)
+scripts/            run_model.sh, predictions.sh y refresh_with_gnn.sh
 src/iaq/
   columns.py        roles de las columnas
   config.py         configuración
@@ -158,8 +176,12 @@ src/iaq/
   metrics.py        métricas y Diebold-Mariano
   training.py       protocolo común de entrenamiento
   tune.py           tuning con Optuna
+  hparams.py        congela hiperparámetros por horizonte
+  utils.py          semillas, hash y metadatos de la corrida
   models/           persistence, lightgbm, sigkan, gnn y chronos
-  fusion.py         fusión de expertos (media, ridge y compuertas)
+  fusion.py         media, mejor experto, pesos, ridge y compuertas
+  complementarity.py  correlación de errores, tramo ganador y techo del oráculo
+  robustness.py     falla de un sensor en test, sin reentrenar
   train.py, evaluate.py, figures.py, notion.py, cli.py
 tests/              unitarios con datos sintéticos e integración con el dataset (@pytest.mark.data)
 results/            tuning, tablas y figuras (predictions/ es un clon privado, ignorado)

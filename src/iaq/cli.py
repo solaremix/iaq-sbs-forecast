@@ -243,7 +243,7 @@ def fuse(
         bool,
         typer.Option(
             "--allow-missing",
-            help="Sigue sin los expertos que no tengan predicciones (por ejemplo la GNN).",
+            help="Sigue sin los expertos que no tengan predicciones.",
         ),
     ] = False,
     ablations: Annotated[
