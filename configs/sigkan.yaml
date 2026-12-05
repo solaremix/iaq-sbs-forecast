@@ -7,7 +7,8 @@ implemented: true
 params:
   target_mode: delta
   device: cpu
-  # Las corridas publicadas usaron 6 hilos. Otra cantidad cambia el resultado.
+  # Las corridas publicadas usaron 6 hilos. Otra cantidad de hilos, u otra máquina,
+  # cambia el resultado: se reproducen bit a bit solo en la máquina que las generó.
   torch_threads: 6
   n_trials: 20
   tune_horizons: [10, 30]
