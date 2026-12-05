@@ -24,3 +24,9 @@ params:
   batch_size: 256
   learning_rate: 0.001
   patience: 8
+  # iaq-frozen-by-horizon
+  frozen_by_horizon:
+    1: {target_mode: delta, hidden_dim: 64, heads: 4, num_layers: 2, learning_rate: 0.0003}
+    10: {target_mode: delta, hidden_dim: 64, heads: 4, num_layers: 2, learning_rate: 0.0003}
+    30: {target_mode: delta, hidden_dim: 64, heads: 4, num_layers: 1, learning_rate: 0.001}
+  # /iaq-frozen-by-horizon
